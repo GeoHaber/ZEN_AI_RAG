@@ -160,21 +160,36 @@ python run_tests.py --coverage
 - `settings.json` — User preferences (theme, voice, RAG settings)
 - `data/custom_prompts.json` — User-created prompt templates
 
-## Code Quality — X-Ray Scan (March 2026)
+## Code Quality — X-Ray v4 Release Review (September 2026)
 
-| Metric | Value |
-|--------|-------|
-| Files scanned | 507 |
-| Rules checked | 42 |
-| HIGH severity | 32 (down from 36 after fixes) |
-| MEDIUM severity | 514 |
-| Fixes applied | SEC-003: subprocess `shell=True` → `shell=False` in utils.py, utils_hardware.py, dependency_check.py |
-| Fixes applied | PORT-002: Hardcoded `C:/AI/Models` → `Path.home() / "AI" / "Models"` in server.py |
-| Fixes applied | SEC-009: pickle.load annotated with integrity check comment |
-| Remaining | PY-005 (json.load), SEC-007 false positives (function names containing 'eval'/'exec') |
-| Status | Security-hardened |
+`python -m xray4 review .` (X-Ray v4, run from the X_Ray_v4 repository) judges
+the repository against eight gates, each with its evidence:
 
-Run locally: `python -m xray . --dry-run`
+| Gate | Status |
+|------|--------|
+| Every Python file parses | pass (fixed 2026-09-25, see below) |
+| No HIGH finding from the rules | FAIL — 40 (eval/exec, innerHTML, unguarded href, …) |
+| No name used that is never defined | FAIL — 193 NameErrors waiting (e.g. `zena_mode/scraper.py` `_do_scrape_setup_part1_part2` uses `self`, `start_time`, `failed_urls`) |
+| Every call the UI makes reaches a route | pass |
+| No import cycle at import time | pass |
+| The application does not import its tests | FAIL — `ui/quality_dashboard.py` imports `tests/run_quality_bench.py` |
+| No documentation that says something false | FAIL — 4 misplaced docstrings, 1 false caller |
+| Every check ran | pass |
+
+**Repaired 2026-09-25: seven files that did not parse.** X-Ray v3's auto-fixer
+(commit `ef188080` and earlier runs) had left `zena.py`,
+`zena_mode/conversation_memory.py`, `src/inference_guard_rust_bridge.py` and
+four test files unparseable: `os.environ.get("K", "") = v` and
+`del os.environ.get(...)` (restored to `os.environ["K"]`), `print(...)  pass`
+on one line, a `try/except` inserted inside a call's keyword arguments, and a
+`json.loads` wrapped in `try/except: pass` inside `pytest.raises` (a test that
+could never pass). All seven compile again.
+
+Known, not yet addressed: 9 tests in the repaired files fail because they had
+gone stale while they could not run (`config_system._env_str`/`_env_int`,
+`AppConfig.external_llm`, `zena_mode.server.kill_process_tree`/`psutil` no
+longer exist; one branding check finds legacy names). `rag_core` is not
+installed in the local environments, so `zena_mode` does not import.
 
 ## License
 

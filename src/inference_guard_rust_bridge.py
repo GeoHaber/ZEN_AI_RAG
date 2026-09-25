@@ -252,5 +252,5 @@ if __name__ == "__main__":
     )
     print("\nInference request:")
     for key, value in request.items():
-        print(f"  {key}: {value}")        pass
+        print(f"  {key}: {value}")
         pass

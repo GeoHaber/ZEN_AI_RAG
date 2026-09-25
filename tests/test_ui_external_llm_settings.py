@@ -174,9 +174,9 @@ class TestExternalLLMIntegration:
         settings.xai_api_key = "xai-test789"
 
         # Simulate setting environment variables from settings
-        os.environ.get("ANTHROPIC_API_KEY", "") = settings.anthropic_api_key
-        os.environ.get("GOOGLE_API_KEY", "") = settings.google_api_key
-        os.environ.get("XAI_API_KEY", "") = settings.xai_api_key
+        os.environ["ANTHROPIC_API_KEY"] = settings.anthropic_api_key
+        os.environ["GOOGLE_API_KEY"] = settings.google_api_key
+        os.environ["XAI_API_KEY"] = settings.xai_api_key
 
         # Verify they're set
         assert os.getenv("ANTHROPIC_API_KEY") == "sk-ant-test123"
@@ -184,10 +184,9 @@ class TestExternalLLMIntegration:
         assert os.getenv("XAI_API_KEY") == "xai-test789"
 
         # Cleanup
-        del os.environ.get("ANTHROPIC_API_KEY", "")
-        del os.environ.get("GOOGLE_API_KEY", "")
-        del os.environ.get("XAI_API_KEY", "")
-
+        del os.environ["ANTHROPIC_API_KEY"]
+        del os.environ["GOOGLE_API_KEY"]
+        del os.environ["XAI_API_KEY"]
     def test_external_llm_enabled_flag(self):
         """Test that enabled flag controls external LLM usage."""
         settings = ExternalLLMSettings()
