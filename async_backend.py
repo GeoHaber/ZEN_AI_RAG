@@ -106,6 +106,9 @@ class AsyncZenAIBackend:
         own_client = self.client is None
         try:
             async with client.stream("POST", url, json=payload, headers=headers) as resp:
+                if resp.status_code >= 400:
+                    yield f"[Backend error HTTP {resp.status_code} from {url}]"
+                    return
                 async for line in resp.aiter_lines():
                     if not line.startswith("data: "):
                         continue
@@ -121,6 +124,9 @@ class AsyncZenAIBackend:
                             yield content
                     except (json.JSONDecodeError, IndexError, KeyError):
                         continue
+        except Exception as exc:
+            logger.warning("[AsyncBackend] Request to %s failed: %s", url, exc)
+            yield f"[LLM backend unreachable: {exc}]"
         finally:
             if own_client:
                 await client.aclose()

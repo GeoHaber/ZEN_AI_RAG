@@ -66,6 +66,9 @@ CREATE INDEX IF NOT EXISTS idx_relations_subj  ON relations(subject_id);
 CREATE INDEX IF NOT EXISTS idx_relations_obj   ON relations(object_id);
 CREATE INDEX IF NOT EXISTS idx_ce_chunk        ON chunk_entities(chunk_id);
 CREATE INDEX IF NOT EXISTS idx_ce_entity       ON chunk_entities(entity_id);
+
+CREATE VIEW IF NOT EXISTS triples AS
+SELECT id, subject_id, predicate, object_id, weight, chunk_id FROM relations;
 """
 
 # =============================================================================
@@ -389,6 +392,88 @@ class KnowledgeGraph:
 
         logger.debug(f"[KG] Found {len(kg_chunk_ids)} chunks via entity expansion.")
         return []
+
+    def add_triples(self, triples: List[Tuple[str, str, str]], source_url: str = "") -> int:
+        """Directly insert (subject, predicate, object) triples into the knowledge graph."""
+        if not triples:
+            return 0
+        chunk_id = hashlib.sha256((source_url or "manual_triples").encode()).hexdigest()[:16]
+        added = 0
+        with self._lock:
+            with self._get_conn() as conn:
+                for subj, pred, obj in triples:
+                    sid = _entity_id(subj)
+                    oid = _entity_id(obj)
+                    rid = hashlib.sha256(f"{sid}{pred}{oid}".encode()).hexdigest()[:16]
+                    conn.execute(
+                        "INSERT OR IGNORE INTO entities (id, name, type, chunk_id) VALUES (?,?,?,?)",
+                        (sid, subj, "CONCEPT", chunk_id),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO entities (id, name, type, chunk_id) VALUES (?,?,?,?)",
+                        (oid, obj, "CONCEPT", chunk_id),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO chunk_entities (chunk_id, entity_id) VALUES (?,?)",
+                        (chunk_id, sid),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO chunk_entities (chunk_id, entity_id) VALUES (?,?)",
+                        (chunk_id, oid),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO relations (id, subject_id, predicate, object_id, chunk_id) VALUES (?,?,?,?,?)",
+                        (rid, sid, pred, oid, chunk_id),
+                    )
+                    added += 1
+        return added
+
+    def query_entity(self, entity_name: str, limit: int = 20) -> List[Tuple[str, str, str]]:
+        """Return (subject, predicate, object) triples involving entities matching *entity_name*."""
+        eid = _entity_id(entity_name)
+        with self._get_conn() as conn:
+            rows = conn.execute(
+                """
+                SELECT s.name AS subj, r.predicate AS pred, o.name AS obj
+                FROM relations r
+                JOIN entities s ON r.subject_id = s.id
+                JOIN entities o ON r.object_id = o.id
+                WHERE r.subject_id = ? OR r.object_id = ?
+                   OR LOWER(s.name) LIKE ? OR LOWER(o.name) LIKE ?
+                LIMIT ?
+                """,
+                (eid, eid, f"%{entity_name.lower()}%", f"%{entity_name.lower()}%", limit),
+            ).fetchall()
+        return [(r["subj"], r["pred"], r["obj"]) for r in rows]
+
+    def multi_hop(self, start_entity: str, end_entity: str, max_hops: int = 3) -> List[List[str]]:
+        """Find entity-name paths up to *max_hops* hops between *start_entity* and *end_entity*."""
+        start_id = _entity_id(start_entity)
+        end_id = _entity_id(end_entity)
+        with self._get_conn() as conn:
+            names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM entities").fetchall()}
+            adj: Dict[str, Set[str]] = {}
+            for r in conn.execute("SELECT subject_id, object_id FROM relations").fetchall():
+                adj.setdefault(r["subject_id"], set()).add(r["object_id"])
+                adj.setdefault(r["object_id"], set()).add(r["subject_id"])
+        if start_id not in names or end_id not in names:
+            return []
+        paths: List[List[str]] = []
+        queue: List[List[str]] = [[start_id]]
+        while queue and len(paths) < 5:
+            path = queue.pop(0)
+            if len(path) - 1 > max_hops:
+                continue
+            cur = path[-1]
+            if cur == end_id and len(path) > 1:
+                paths.append([names.get(nid, nid) for nid in path])
+                continue
+            if len(path) - 1 == max_hops:
+                continue
+            for nxt in adj.get(cur, set()):
+                if nxt not in path:
+                    queue.append(path + [nxt])
+        return paths
 
     def get_stats(self) -> Dict[str, int]:
         """Return entity/relation counts."""

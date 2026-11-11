@@ -2,7 +2,7 @@ import logging
 import ast
 from typing import Optional
 from pathlib import Path
-from .rag_pipeline import LocalRAG
+from .rag_core_bridge import LocalRAGv2 as LocalRAG
 
 logger = logging.getLogger("HelpSystem")
 

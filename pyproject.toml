@@ -2,9 +2,11 @@
 name = "zen-ai-rag"
 version = "1.0.0"
 description = "ZenAI RAG pipeline with local LLM support"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 dependencies = [
     "zen-core-libs",
+    "fastembed>=0.8.0,<1.0",
+    "hnswlib>=0.8.0,<1.0",
 ]
 
 [tool.uv.sources]
@@ -12,7 +14,7 @@ zen-core-libs = { workspace = true }
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py314"
 exclude = ["dist_build", "__pycache__", "conversation_cache", "qdrant_storage", "rag_storage", "rag_verification_storage"]
 
 [tool.ruff.lint]

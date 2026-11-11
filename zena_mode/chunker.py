@@ -114,7 +114,7 @@ class TextChunker:
 
         return [chunk] + self.recursive_split(remaining, max_size, overlap_size)
 
-    def semantic_split(self, text: str, model, threshold: float = 0.75) -> List[Chunk]:
+    def semantic_split(self, text: str, model, threshold: float = 0.75, filter_junk: bool = True) -> List[Chunk]:
         """
         True semantic chunking using embedding similarity.
 
@@ -163,7 +163,7 @@ class TextChunker:
             if (condition_topic_shift or condition_max_size) and current_len >= self.config.MIN_CHUNK_LENGTH:
                 # Commit Chunk
                 chunk_text = " ".join(current_chunk)
-                if not self.is_junk(chunk_text):
+                if not filter_junk or not self.is_junk(chunk_text):
                     chunks.append(Chunk(text=chunk_text, chunk_index=idx))
                     idx += 1
 
@@ -177,7 +177,7 @@ class TextChunker:
         # Final bit
         if current_chunk:
             chunk_text = " ".join(current_chunk)
-            if not self.is_junk(chunk_text):
+            if not filter_junk or not self.is_junk(chunk_text):
                 chunks.append(Chunk(text=chunk_text, chunk_index=idx))
 
         return chunks
@@ -206,7 +206,7 @@ class TextChunker:
         metadata = metadata or {}
 
         if strategy == "semantic" and model:
-            chunks = self.semantic_split(content, model)
+            chunks = self.semantic_split(content, model, filter_junk=filter_junk)
             # Attach metadata
             for c in chunks:
                 c.metadata = metadata.copy()

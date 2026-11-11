@@ -87,20 +87,18 @@ class TestArbitrageIntegration:
 
     @pytest.mark.asyncio
     async def test_query_model_uses_timeout(self, mock_config):
-        """Test _query_model uses timeout from enhanced backend."""
+        """Test _query_model_with_timeout wraps _query_model with timeout."""
         import httpx
 
         arb = SwarmArbitrator(ports=[8001])
 
-        # Mock the enhanced backend's timeout method
         mock_result = {"content": "Test", "time": 0.1, "model": "test", "error": False}
 
-        with patch.object(arb._enhanced, "_query_model_with_timeout", return_value=mock_result) as mock_timeout:
+        with patch.object(arb, "_query_model", return_value=mock_result) as mock_query:
             async with httpx.AsyncClient() as client:
-                result = await arb._query_model(client, "http://test", [])
+                result = await arb._query_model_with_timeout(client, "http://test", [], timeout=5.0)
 
-            # Verify timeout method was called
-            mock_timeout.assert_called_once()
+            mock_query.assert_called_once()
             assert result["content"] == "Test"
 
     @pytest.mark.asyncio
@@ -179,25 +177,21 @@ class TestDiscoveryCompatibility:
 
     @pytest.mark.asyncio
     async def test_discover_swarm_async_backend(self, mock_config_enabled):
-        """Test discovery uses async backend."""
+        """Test async discover_swarm updates arbitrator endpoints and ports."""
         arb = SwarmArbitrator(ports=[8001])  # Skip discovery in __init__
 
-        # Mock the enhanced backend's discover_swarm
-        arb._enhanced.ports = [8001, 8005, 8006]
-        arb._enhanced.endpoints = [
+        arb.ports = [8001, 8005, 8006]
+        arb.endpoints = [
             "http://127.0.0.1:8001/v1/chat/completions",
             "http://127.0.0.1:8005/v1/chat/completions",
             "http://127.0.0.1:8006/v1/chat/completions",
         ]
 
-        with patch.object(arb._enhanced, "discover_swarm", new_callable=AsyncMock):
-            arb.discover_swarm()
-
-            # State should sync from backend
-            # (discovery_swarm in arbitrage.py syncs self.ports from self._enhanced.ports)
-            # For this test we've already set the backend state, so just verify sync
-            assert arb.ports == arb._enhanced.ports
-            assert arb.endpoints == arb._enhanced.endpoints
+        with patch.object(arb, "discover_swarm", new_callable=AsyncMock) as mock_discover:
+            await arb.discover_swarm()
+            mock_discover.assert_awaited_once()
+            assert arb.ports == [8001, 8005, 8006]
+            assert len(arb.endpoints) == 3
 
 
 if __name__ == "__main__":

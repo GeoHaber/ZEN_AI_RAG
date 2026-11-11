@@ -385,7 +385,7 @@ class _SwarmArbitratorBase:
 
         # Port discovery
         # Exclude 8005 (Voice Server) to prevent protocol mismatch hangs
-        self.scan_ports = ports or ([8001] + list(range(8006, 8013)))
+        self.scan_ports = ports or ([8021] + list(range(8006, 8013)))
         self.ports = []
         self.endpoints = []
 
@@ -416,8 +416,8 @@ class _SwarmArbitratorBase:
         self.ports = []
 
         if not self.config["enabled"]:
-            self.ports = [8001]  # Main port only
-            self.endpoints = [f"http://{self.host}:8001/v1/chat/completions"]
+            self.ports = [8021]  # Main port only
+            self.endpoints = [f"http://{self.host}:8021/v1/chat/completions"]
             logger.debug("[Arbitrator] Swarm disabled. Using main port only.")
             return
 
@@ -860,7 +860,7 @@ class SwarmArbitrator(_SwarmArbitratorBase):
             controller_endpoint = self.endpoints[0]
         else:
             # Fallback to hardcoded if state is really broken, but prefer config
-            controller_endpoint = f"http://{self.host}:8001/v1/chat/completions"
+            controller_endpoint = f"http://{self.host}:8021/v1/chat/completions"
 
         eval_prompt = f"""Analyze this query and respond ONLY with JSON:
 
@@ -1002,7 +1002,14 @@ JSON:"""
     # MAIN CONSENSUS METHOD
     # ========================================================================
 
-    async def _get_consensus_continued(self, messages, protocol, response):
+    async def _get_consensus_continued(
+        self,
+        messages,
+        protocol,
+        text: str,
+        task_type: str = "general",
+        verbose: bool = False,
+    ):
         """Continue get_consensus logic."""
         async with httpx.AsyncClient() as client:
             # ROUND 1: Parallel expert queries
@@ -1184,7 +1191,8 @@ JSON:"""
 
         yield f"🔄 **Analyzing...** ({len(self.endpoints)} experts, {protocol.value} protocol)\n\n"
 
-        await _get_consensus_continued(self, messages, protocol, response)
+        async for chunk in self._get_consensus_continued(messages, protocol, text, task_type, verbose):
+            yield chunk
 
     def _build_critique_prompt(self, original: str, others: List[str], question: str) -> List[Dict]:
         """Build prompt for cross-critique round."""

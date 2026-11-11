@@ -3,7 +3,8 @@ import asyncio
 import os
 import shutil
 from pathlib import Path
-from playwright.async_api import async_playwright
+playwright_async_api = pytest.importorskip("playwright.async_api")
+async_playwright = playwright_async_api.async_playwright
 
 # Constants
 UI_URL = "http://localhost:8080"

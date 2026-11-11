@@ -364,7 +364,7 @@ class TestAsyncDiscovery:
 
         # Should only have main port
         assert len(arb.ports) == 1
-        assert arb.ports[0] == 8001
+        assert arb.ports[0] == 8021
 
     @pytest.mark.asyncio
     async def test_discover_swarm_respects_size_limit(self):

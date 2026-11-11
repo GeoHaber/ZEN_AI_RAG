@@ -371,7 +371,7 @@ class TestMixedLocalExternal:
         arbitrator = SwarmArbitrator(ports=local_ports)
 
         # Should detect no local models
-        assert len(arbitrator.ports) == 0 or arbitrator.ports == [8001]
+        assert len(arbitrator.ports) == 0 or arbitrator.ports == [8021]
 
         # In production, would query external API
         # For mock test, just verify logic exists

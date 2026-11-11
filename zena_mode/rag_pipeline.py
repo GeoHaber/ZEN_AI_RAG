@@ -22,7 +22,7 @@ import logging
 import threading
 import re
 from pathlib import Path
-from typing import List, Dict, Optional, Set, Any
+from typing import List, Dict, Optional, Set, Any, Generator
 from .chunker import TextChunker, ChunkerConfig
 from .profiler import profile_execution
 from config_system import config
@@ -346,10 +346,10 @@ class LocalRAG:
         if SMART_DEDUP_AVAILABLE:
             try:
                 self.smart_dedup = SmartDeduplicator(
-                    model=self.model,
                     semantic_threshold=DedupeConfig.SIMILARITY_THRESHOLD,
-                    conflict_threshold=0.75,
                 )
+                if hasattr(self.smart_dedup, "_model"):
+                    self.smart_dedup._model = self.model
                 logger.info("[RAG] SmartDeduplicator enabled (4-tier + conflict detection)")
             except Exception as e:
                 logger.warning(f"[RAG] SmartDeduplicator init failed: {e}")
@@ -369,10 +369,9 @@ class LocalRAG:
         self.advanced_reranker = None
         if ADVANCED_RERANKER_AVAILABLE:
             try:
-                self.advanced_reranker = AdvancedReranker(
-                    model=self.model,
-                    cross_encoder=self.cross_encoder,
-                )
+                self.advanced_reranker = AdvancedReranker()
+                if hasattr(self.advanced_reranker, "_model") and self.cross_encoder is not None:
+                    self.advanced_reranker._model = self.cross_encoder
                 logger.info("[RAG] AdvancedReranker enabled (5-factor scoring)")
             except Exception as e:
                 logger.warning(f"[RAG] AdvancedReranker init failed: {e}")
@@ -846,6 +845,8 @@ class LocalRAG:
                     "text": text,  # no truncation — full row text for accurate counts
                     "chunk_index": doc.get("row_index", 0),
                 }
+                if doc.get("metadata"):
+                    chunk_meta["metadata"] = doc["metadata"]
                 if doc.get("excel_row"):
                     chunk_meta["excel_row"] = True
                     for key in EXCEL_ROW_PAYLOAD_KEYS:
@@ -869,16 +870,17 @@ class LocalRAG:
             )
             for c in doc_chunks:
                 chunk_text = c.text.strip()
-                if not self.chunker.is_junk(chunk_text):
-                    all_chunks.append(
-                        {
-                            "url": c.metadata.get("url"),
-                            "title": c.metadata.get("title"),
-                            "scan_root": c.metadata.get("scan_root"),
-                            "text": chunk_text,
-                            "chunk_index": c.chunk_index,
-                        }
-                    )
+                if not filter_junk or not self.chunker.is_junk(chunk_text):
+                    chunk_entry = {
+                        "url": c.metadata.get("url"),
+                        "title": c.metadata.get("title"),
+                        "scan_root": c.metadata.get("scan_root"),
+                        "text": chunk_text,
+                        "chunk_index": c.chunk_index,
+                    }
+                    if doc.get("metadata"):
+                        chunk_entry["metadata"] = doc["metadata"]
+                    all_chunks.append(chunk_entry)
         return all_chunks
 
     @staticmethod
@@ -1017,6 +1019,8 @@ class LocalRAG:
                             "title": chunk.get("title"),
                             "scan_root": chunk.get("scan_root"),
                         }
+                        if chunk.get("metadata"):
+                            payload["metadata"] = chunk["metadata"]
                         # Parent-Child hierarchical chunking: store parent context for LLM
                         if chunk.get("parent_text"):
                             payload["parent_text"] = chunk["parent_text"]
@@ -1049,6 +1053,7 @@ class LocalRAG:
                                 "scan_root": chunk.get("scan_root"),
                                 "hash": text_hash,
                                 "qdrant_id": point_id,
+                                **({"metadata": chunk["metadata"]} if chunk.get("metadata") else {}),
                                 **(
                                     {
                                         k: chunk[k]
@@ -1157,6 +1162,10 @@ class LocalRAG:
                     }
                 )
 
+            if points:
+                self.qdrant.upsert(collection_name=self.collection_name, points=points)
+                self._rebuild_bm25()
+
     # ─── Chunk Validator for Zero-Waste Cache ─────────────────────────────
     def _make_chunk_validator(self):
         """Create a validate_fn callback for the Zero-Waste cache.
@@ -1248,9 +1257,10 @@ class LocalRAG:
             # ── Tier 1: Answer Cache (cosine ≥0.95 → instant return) ──────────
             cached = self.cache.get(query, validate_fn=_validator)
             if cached:
-                for res in cached:
+                cached_slice = cached[:k]
+                for res in cached_slice:
                     res["_is_cached"] = True
-                return cached
+                return cached_slice
 
             # ── Tier 2: Context Cache (cosine ≥0.70 → reuse chunks) ──────────
             context_from_cache = None
@@ -1294,6 +1304,8 @@ class LocalRAG:
                 "title": p.get("title"),
                 "score": hit.score,
             }
+            if p.get("metadata") is not None:
+                r["metadata"] = p["metadata"]
             # Parent-Child: expose parent_text for richer LLM context
             if p.get("parent_text"):
                 r["parent_text"] = p["parent_text"]
@@ -1336,6 +1348,8 @@ class LocalRAG:
         # Apply Reranker
         if rerank:
             results = self.rerank(query, results, top_k=k)
+        else:
+            results = results[:k]
 
         # Store final results in Tier 1 (answer cache), skip when filtering by scan_root
         # Pass raw_results as source_chunks for proper fingerprinting
@@ -1427,11 +1441,12 @@ class LocalRAG:
         # ── Tier 1: Answer Cache (exact/semantic match → instant return) ──
         cached = self.cache.get(query, validate_fn=_validator) if hasattr(self.cache, "get") else None
         if cached:
-            for res in cached:
+            cached_slice = cached[:k]
+            for res in cached_slice:
                 res["_is_cached"] = True
             if METRICS_AVAILABLE and _metrics:
-                _metrics.record_query(query, time.time() - _t0, cache_tier=1, n_results=len(cached))
-            return cached
+                _metrics.record_query(query, time.time() - _t0, cache_tier=1, n_results=len(cached_slice))
+            return cached_slice
 
         # ── Tier 2: Context Cache (skip Qdrant+BM25 if topic matches) ───
         if hasattr(self.cache, "get_context"):
@@ -1529,12 +1544,15 @@ class LocalRAG:
         # ── Try Advanced 5-Factor Reranker first ─────────────────────────
         if self.advanced_reranker is not None:
             try:
-                ranked, scores = self.advanced_reranker.rerank(query, chunks, top_k=top_k)
-                if ranked:
-                    # Attach score for backward compatibility
+                rerank_out = self.advanced_reranker.rerank(query, chunks, top_k=top_k)
+                if isinstance(rerank_out, tuple) and len(rerank_out) == 2:
+                    ranked, scores = rerank_out
                     for chunk, score in zip(ranked, scores):
                         chunk["rerank_score"] = score
-                    return ranked
+                    if ranked:
+                        return ranked[:top_k]
+                elif isinstance(rerank_out, list) and rerank_out:
+                    return rerank_out[:top_k]
             except Exception as e:
                 logger.warning(f"[RAG] AdvancedReranker failed, falling back: {e}")
 
@@ -1619,6 +1637,69 @@ class AsyncLocalRAG(LocalRAG):
 
     async def add_chunks_async(self, chunks: List[Dict], dedup_threshold: Optional[float] = None):
         return await asyncio.to_thread(self.add_chunks, chunks, dedup_threshold)
+
+
+def _build_rag_context(query: str, chunks: List[Dict], max_chars: int = 12000) -> str:
+    """Build a bounded context string from retrieved chunks, compressing if helpful."""
+    if not chunks:
+        return ""
+    formatted_items = chunks
+    try:
+        from .contextual_compressor import get_compressor
+
+        compressed = get_compressor(max_tokens=max(200, max_chars // 4)).compress_chunks(query, chunks)
+        if compressed:
+            formatted_items = [{"text": c.text, "source": c.source} for c in compressed]
+    except Exception:
+        pass
+
+    parts: List[str] = []
+    total_len = 0
+    for i, c in enumerate(formatted_items):
+        text = c.get("text", "")
+        entry = f"Source [{i + 1}]: {text}\n\n"
+        if total_len + len(entry) > max_chars:
+            break
+        parts.append(entry)
+        total_len += len(entry)
+    return "".join(parts)
+
+
+def generate_rag_response(
+    query: str,
+    rag: LocalRAG,
+    llm_backend,
+    use_hybrid: bool = True,
+    k: int = 5,
+    alpha: float = 0.6,
+) -> Generator[str, None, None]:
+    """Generate streaming response using bounded RAG context."""
+    if use_hybrid:
+        candidates = rag.hybrid_search(query, k=k * 3, alpha=alpha)
+    else:
+        candidates = rag.search(query, k=k * 3)
+
+    context_chunks = rag.rerank(query, candidates, top_k=k)
+    if not context_chunks:
+        yield "I don't have enough information in my knowledge base."
+        return
+
+    MAX_CTX_CHARS = 12000
+    context_text = ""
+    for i, c in enumerate(context_chunks):
+        chunk_text = f"Source [{i + 1}]: {c['text']}\n\n"
+        if len(context_text) + len(chunk_text) > MAX_CTX_CHARS:
+            break
+        context_text += chunk_text
+
+    prompt = f"Context:\n{context_text}\n\nQuestion: {query}\n\nAnswer mentioning sources:"
+    if hasattr(llm_backend, "send_message"):
+        for chunk in llm_backend.send_message(prompt):
+            yield chunk
+    elif hasattr(llm_backend, "stream_chat"):
+        yield from llm_backend.stream_chat(prompt)
+    elif callable(llm_backend):
+        yield str(llm_backend(prompt))
 
 
 async def generate_rag_response_async(

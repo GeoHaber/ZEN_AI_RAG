@@ -17,7 +17,7 @@ class TestAsyncZenAIBackend:
         backend = AsyncZenAIBackend()
 
         assert backend.client is None  # Not created until context manager
-        assert "8001" in backend.api_url
+        assert "8021" in backend.api_url or "8800" in backend.api_url
 
     @pytest.mark.asyncio
     async def test_context_manager(self):

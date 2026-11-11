@@ -7,14 +7,8 @@ from unittest.mock import MagicMock, patch
 # Add project root to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-# Mock dependencies BEFORE importing modules
-sys.modules["sentence_transformers"] = MagicMock()
-sys.modules["qdrant_client"] = MagicMock()
-sys.modules["qdrant_client.models"] = MagicMock()
-sys.modules["faiss"] = MagicMock()
-sys.modules["numpy"] = np  # Use real numpy for math
-sys.modules["sentence_transformers"].__version__ = "2.2.2"
-
+# Scoped mocks applied per-test inside TestRAGPrecision.setUp so we never
+# poison sentence_transformers / qdrant_client for subsequent test files.
 from zena_mode.rag_pipeline import LocalRAG
 from zena_mode.arbitrage import SwarmArbitrator
 
@@ -23,17 +17,34 @@ class TestRAGPrecision(unittest.TestCase):
     """TestRAGPrecision class."""
 
     def setUp(self):
-        """Setup."""
-        # Reset mocks
-        sys.modules["sentence_transformers"].reset_mock()
-        sys.modules["qdrant_client"].reset_mock()
+        """Setup with isolated sys.modules patches."""
+        self.mock_st_mod = MagicMock()
+        self.mock_st_mod.__version__ = "2.2.2"
+        self.mock_qc_mod = MagicMock()
+        self.mock_qc_models_mod = MagicMock()
+        self.mock_faiss_mod = MagicMock()
 
-        # Ensure CrossEncoder returns a FRESH mock each time
-        config_mock = MagicMock()
-        sys.modules["sentence_transformers"].CrossEncoder = config_mock
-        config_mock.return_value = MagicMock()  # New instance per test run if re-imported
+        modules_patcher = patch.dict(
+            sys.modules,
+            {
+                "sentence_transformers": self.mock_st_mod,
+                "qdrant_client": self.mock_qc_mod,
+                "qdrant_client.models": self.mock_qc_models_mod,
+                "faiss": self.mock_faiss_mod,
+                "numpy": np,
+            },
+        )
+        modules_patcher.start()
+        self.addCleanup(modules_patcher.stop)
 
-        # Setup RAG with mocked SentenceTransformer
+        self.mock_cross_encoder_cls = MagicMock()
+        self.mock_st_mod.CrossEncoder = self.mock_cross_encoder_cls
+
+        ce_patcher = patch("zena_mode.rag_pipeline.CrossEncoder", self.mock_cross_encoder_cls)
+        ce_patcher.start()
+        self.addCleanup(ce_patcher.stop)
+
+        # Setup RAG with mocked SentenceTransformer / QdrantClient
         with (
             patch("zena_mode.rag_pipeline.SentenceTransformer") as mock_st,
             patch("zena_mode.rag_pipeline.QdrantClient") as mock_qc,
@@ -41,6 +52,8 @@ class TestRAGPrecision(unittest.TestCase):
             self.rag = LocalRAG(cache_dir=None)
             self.rag.model = mock_st.return_value
             self.rag.qdrant = mock_qc.return_value
+            self.rag.advanced_reranker = None  # exercise CrossEncoder rerank path
+            self.rag.cross_encoder = None
 
         self.arbitrator = SwarmArbitrator()
 
@@ -53,10 +66,8 @@ class TestRAGPrecision(unittest.TestCase):
         2. 'The capital of Texas is Austin.' (Distractor - shares keywords)
         3. 'France is in Europe.' (Related)
         """
-        from zena_mode.rag_pipeline import CrossEncoder as MockCrossEncoder
-
         mock_instance = MagicMock()
-        MockCrossEncoder.return_value = mock_instance
+        self.mock_cross_encoder_cls.return_value = mock_instance
 
         chunks = [
             {"text": "The capital of Texas is Austin.", "id": "distractor"},

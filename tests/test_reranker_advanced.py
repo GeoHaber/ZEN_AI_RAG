@@ -93,8 +93,9 @@ def test_import():
 
 
 def test_rerank_returns_tuple(reranker, sample_chunks):
-    """rerank() should return (chunks, scores) tuple."""
-    ranked, scores = reranker.rerank("What is Python?", sample_chunks, top_k=3)
+    """rerank() should return scored chunk dicts."""
+    ranked = reranker.rerank("What is Python?", sample_chunks, top_k=3)
+    scores = [c["rerank_score"] for c in ranked]
     assert isinstance(ranked, list)
     assert isinstance(scores, list)
     assert len(ranked) == 3
@@ -103,21 +104,23 @@ def test_rerank_returns_tuple(reranker, sample_chunks):
 
 def test_rerank_scores_sorted(reranker, sample_chunks):
     """Scores should be in descending order."""
-    _, scores = reranker.rerank("How to install Python?", sample_chunks, top_k=4)
+    ranked = reranker.rerank("How to install Python?", sample_chunks, top_k=4)
+    scores = [c["rerank_score"] for c in ranked]
     for i in range(len(scores) - 1):
         assert scores[i] >= scores[i + 1], "Scores not sorted descending"
 
 
 def test_rerank_top_k_limit(reranker, sample_chunks):
     """Should respect top_k parameter."""
-    ranked, scores = reranker.rerank("Python history", sample_chunks, top_k=2)
+    ranked = reranker.rerank("Python history", sample_chunks, top_k=2)
+    scores = [c["rerank_score"] for c in ranked]
     assert len(ranked) == 2
     assert len(scores) == 2
 
 
 def test_rerank_top_k_larger_than_chunks(reranker, sample_chunks):
     """top_k > len(chunks) should return all chunks."""
-    ranked, scores = reranker.rerank("Python", sample_chunks, top_k=100)
+    ranked = reranker.rerank("Python", sample_chunks, top_k=100)
     assert len(ranked) == len(sample_chunks)
 
 
@@ -133,7 +136,8 @@ def test_rerank_custom_weights(reranker, sample_chunks):
         "answer_type": 0.10,
         "source": 0.10,
     }
-    ranked, scores = reranker.rerank("What is Python?", sample_chunks, weights=weights)
+    ranked = reranker.rerank("What is Python?", sample_chunks, weights=weights)
+    scores = [c["rerank_score"] for c in ranked]
     assert len(ranked) > 0
     assert all(isinstance(s, (int, float)) for s in scores)
 
@@ -190,15 +194,14 @@ def test_procedure_query_detected(reranker):
 
 def test_empty_chunks(reranker):
     """Empty chunk list should return empty results."""
-    ranked, scores = reranker.rerank("anything", [], top_k=5)
+    ranked = reranker.rerank("anything", [], top_k=5)
     assert ranked == []
-    assert scores == []
 
 
 def test_single_chunk(reranker):
     """Single chunk should be returned as-is."""
     chunk = [{"text": "The only chunk available about tropical forests."}]
-    ranked, scores = reranker.rerank("tropical forests", chunk, top_k=5)
+    ranked = reranker.rerank("tropical forests", chunk, top_k=5)
     assert len(ranked) == 1
 
 
@@ -208,5 +211,5 @@ def test_chunk_missing_optional_fields(reranker):
         {"text": "First chunk with content about algorithms."},
         {"text": "Second chunk about data structures in computer science."},
     ]
-    ranked, scores = reranker.rerank("algorithms", chunks, top_k=2)
+    ranked = reranker.rerank("algorithms", chunks, top_k=2)
     assert len(ranked) == 2

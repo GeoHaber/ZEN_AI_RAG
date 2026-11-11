@@ -18,6 +18,7 @@ import os
 from config_system import config, EMOJI
 from utils import safe_print, logger
 from .profiler import monitor
+from .swarm_arbitrator import CostTracker  # noqa: F401
 
 
 class ConsensusMethod(Enum):
@@ -149,35 +150,16 @@ class AgentPerformanceTracker:
             return {}
 
 
-class CostTracker:
-    """Track API costs for budgeting."""
-
-    COSTS = {
-        "local": 0.0,
-        "gpt-4": 0.01,
-        "claude-3": 0.015,
-        "gemini": 0.00025,
-    }
-
-    def __init__(self):
-        self.total_cost = 0.0
-
-    def record_query(self, model: str, content: str):
-        """Record query."""
-        tokens = len(content.split()) * 1.3  # Rough estimate
-        cost_per_1k = 0.0
-        for m, c in self.COSTS.items():
-            if m not in model.lower():
-                continue
-            cost_per_1k = c
-            break
-        cost = (tokens / 1000.0) * cost_per_1k
-        self.total_cost += cost
-        return cost
+# CostTracker is imported from .swarm_arbitrator above to share one canonical implementation.
 
 
 class _SwarmArbitratorBase:
     """Base methods for SwarmArbitrator."""
+
+    @property
+    def _enhanced(self):
+        """Backward-compatibility alias for tests referencing arb._enhanced."""
+        return self
 
     def __init__(self, ports: List[int] = None):
         """Initialize instance."""
@@ -214,7 +196,8 @@ class _SwarmArbitratorBase:
 
         self.ports = []
 
-        if not config.swarm_enabled:
+        swarm_on = bool(getattr(config, "SWARM_ENABLED", False))
+        if not swarm_on:
             self.ports = [config.llm_port]
             self.endpoints = [f"http://{config.host}:{config.llm_port}/v1/chat/completions"]
             return
@@ -229,7 +212,7 @@ class _SwarmArbitratorBase:
                     except Exception:
                         continue
 
-            if config.swarm_enabled and len(self.ports) > 8:  # Arbitrary expert cap
+            if swarm_on and len(self.ports) > 8:  # Arbitrary expert cap
                 self.ports = [self.ports[0]] + self.ports[1:9]
 
             self.endpoints = [f"http://{config.host}:{p}/v1/chat/completions" for p in self.ports]
@@ -258,7 +241,7 @@ class _SwarmArbitratorBase:
         self.ports = []
 
         # If swarm is globally disabled in config, only use the main model
-        if not config.swarm_enabled:
+        if not bool(getattr(config, "SWARM_ENABLED", False)):
             self.ports = [config.llm_port]
             self.endpoints = [f"http://{config.host}:{config.llm_port}/v1/chat/completions"]
             logger.debug("[Arbitrator] Swarm disabled in config. Using main port only.")
@@ -481,15 +464,18 @@ class SwarmArbitrator(_SwarmArbitratorBase):
         return agreement < 0.6
 
     def _calculate_consensus_simple(self, responses: List[str]) -> float:
-        """Calculate a rough agreement score (0.0 to 1.0) using word set overlap."""
+        """Calculate a rough agreement score (0.0 to 1.0) using average pairwise word-set Jaccard overlap."""
         if len(responses) < 2:
             return 1.0
         sets = [set(r.lower().split()) for r in responses]
         if not all(sets):
             return 0.0
-        common = set.intersection(*sets)
-        union = set.union(*sets)
-        return len(common) / len(union) if union else 0.0
+        pair_scores = []
+        for i in range(len(sets)):
+            for j in range(i + 1, len(sets)):
+                union = sets[i] | sets[j]
+                pair_scores.append(len(sets[i] & sets[j]) / len(union) if union else 0.0)
+        return sum(pair_scores) / len(pair_scores) if pair_scores else 0.0
 
     async def _query_external_agent(self, model: str, messages: List[Dict]) -> Dict:
         """Functional Bridge for External Agents (Improvement 12)."""

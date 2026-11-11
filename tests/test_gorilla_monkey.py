@@ -156,7 +156,7 @@ class TestNoUI_ConfigGorilla:
         from config_system import AppConfig
 
         c = AppConfig()
-        assert c.llm_port == 8001
+        assert c.llm_port == 8021
         assert c.host == "127.0.0.1"
         assert isinstance(c.ALLOWED_EXTENSIONS, set)
         assert c.rag.chunk_size > 0

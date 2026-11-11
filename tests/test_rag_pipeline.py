@@ -337,7 +337,8 @@ class TestGetStats:
         stats = rag.get_stats()
 
         assert stats["total_chunks"] == 1
-        assert stats["collection"] == "zenai_knowledge"
+        assert stats["collection"] == rag.collection_name
+        assert stats["collection"].startswith("zenai_knowledge")
 
 
 class TestEdgeCases:

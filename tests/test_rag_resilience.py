@@ -34,26 +34,49 @@ class TestWebScanner:
     async def test_robots_txt_allowed(self):
         """Test that we correctly parse robots.txt allow."""
         scanner = WebCrawlScanner()
-        # Wikipedia allows general crawling
-        report = await scanner.scan("https://en.wikipedia.org/wiki/Python_(programming_language)")
+        robots_resp = Mock(status_code=200, text="User-agent: *\nAllow: /\n")
+        page_resp = Mock(
+            status_code=200,
+            text="<html><head><title>Python</title></head><body><p>Python programming language documentation.</p></body></html>",
+        )
+
+        mock_client_inst = AsyncMock()
+        mock_client_inst.get = AsyncMock(side_effect=[robots_resp, page_resp])
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__.return_value = mock_client_inst
+
+        with patch("httpx.AsyncClient", return_value=mock_cm):
+            report = await scanner.scan("https://en.wikipedia.org/wiki/Python_(programming_language)")
         assert report.can_crawl == True
 
     @pytest.mark.asyncio
     async def test_robots_txt_blocked(self):
         """Test that we respect robots.txt disallow."""
         scanner = WebCrawlScanner()
-        # Test with a known blocked path (may vary by site)
-        await scanner.scan("https://www.linkedin.com/in/test")
-        # LinkedIn typically blocks crawlers on /in/ paths
-        # Note: This may fail if LinkedIn changes their robots.txt
-        # In that case, mock the robots.txt response
+        robots_resp = Mock(status_code=200, text="User-agent: *\nDisallow: /in/\n")
+        mock_client_inst = AsyncMock()
+        mock_client_inst.get = AsyncMock(return_value=robots_resp)
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__.return_value = mock_client_inst
+
+        with patch("httpx.AsyncClient", return_value=mock_cm):
+            report = await scanner.scan("https://www.linkedin.com/in/test")
+        assert report.can_crawl is False
 
     @pytest.mark.asyncio
     async def test_403_forbidden_handling(self):
         """Test 403 status code is detected and blocked."""
         scanner = WebCrawlScanner()
-        # Use httpstat.us which returns specific status codes
-        report = await scanner.scan("https://httpstat.us/403")
+        robots_resp = Mock(status_code=404, text="")
+        page_resp = Mock(status_code=403, text="Forbidden")
+
+        mock_client_inst = AsyncMock()
+        mock_client_inst.get = AsyncMock(side_effect=[robots_resp, page_resp])
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__.return_value = mock_client_inst
+
+        with patch("httpx.AsyncClient", return_value=mock_cm):
+            report = await scanner.scan("https://httpstat.us/403")
         assert not report.can_crawl
         assert "403" in report.reason or "Forbidden" in report.reason
 
@@ -61,7 +84,16 @@ class TestWebScanner:
     async def test_429_rate_limit_detection(self):
         """Test 429 status code is detected."""
         scanner = WebCrawlScanner()
-        report = await scanner.scan("https://httpstat.us/429")
+        robots_resp = Mock(status_code=404, text="")
+        page_resp = Mock(status_code=429, text="Too Many Requests")
+
+        mock_client_inst = AsyncMock()
+        mock_client_inst.get = AsyncMock(side_effect=[robots_resp, page_resp])
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__.return_value = mock_client_inst
+
+        with patch("httpx.AsyncClient", return_value=mock_cm):
+            report = await scanner.scan("https://httpstat.us/429")
         assert not report.can_crawl
         assert "429" in report.reason or "Rate" in report.reason
 
@@ -122,8 +154,12 @@ class TestScraperRetryLogic:
         """Test that scraper retries on 429 rate limit."""
         scraper = WebsiteScraper("https://example.com")
 
-        # Mock requests to return 429, then 200
-        responses = [Mock(status_code=429), Mock(status_code=200, text="<html><body>Success</body></html>")]
+        # Mock requests to return 429, then 200 with substantial content (>100 chars)
+        ok_html = (
+            "<html><body><article>Success: This retrieved article contains well over one hundred "
+            "characters of meaningful prose so content-length validation passes cleanly.</article></body></html>"
+        )
+        responses = [Mock(status_code=429), Mock(status_code=200, text=ok_html)]
 
         with patch("requests.get", side_effect=responses):
             with patch("time.sleep"):  # Skip actual delays in test
@@ -140,9 +176,13 @@ class TestScraperRetryLogic:
         scraper = WebsiteScraper("https://example.com")
 
         # Mock first call to timeout, second to succeed
+        ok_html = (
+            "<html><body><article>Success: This retrieved article contains well over one hundred "
+            "characters of meaningful prose so content-length validation passes cleanly.</article></body></html>"
+        )
         responses = [
             requests.exceptions.Timeout("Connection timeout"),
-            Mock(status_code=200, text="<html><body>Success</body></html>"),
+            Mock(status_code=200, text=ok_html),
         ]
 
         with patch("requests.get", side_effect=responses):
@@ -497,7 +537,12 @@ class TestPoliteDelays:
         def mock_sleep(duration):
             sleep_calls.append(duration)
 
-        mock_html = "<html><body><p>Test content over 100 chars long so it gets saved. More text here to reach the minimum.</p></body></html>"
+        mock_html = (
+            "<html><body>"
+            "<p>Test content over 100 chars long so it gets saved. More text here to reach the minimum.</p>"
+            '<a href="/page2">Page 2</a><a href="/page3">Page 3</a>'
+            "</body></html>"
+        )
 
         with patch("requests.get") as mock_get:
             mock_response = Mock()

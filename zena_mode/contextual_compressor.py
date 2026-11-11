@@ -100,10 +100,10 @@ class ContextualCompressor:
             return self._truncate_fallback(chunks)
 
         # Score every sentence across all chunks
-        return self._compress_chunks_part2(keywords)
+        return self._score_and_select_chunks(keywords, chunks)
 
-    def _compress_chunks_part2(self, keywords):
-        """Continue compress_chunks logic."""
+    def _score_and_select_chunks(self, keywords, chunks: List[Dict[str, Any]]) -> List[CompressedChunk]:
+        """Score sentences against extracted keywords and select top-k within budget."""
         scored: List[Dict[str, Any]] = []
         for idx, chunk in enumerate(chunks):
             text = chunk.get("text", "")
@@ -138,10 +138,12 @@ class ContextualCompressor:
         scored = [s for s in scored if s["score"] >= self.min_score]
 
         # Select top-k, respecting token budget
-        return self._compress_chunks_part2(scored)
+        return self._select_within_budget(scored, chunks)
 
-    def _compress_chunks_part2(self, scored):
-        """Continue compress_chunks logic."""
+    def _select_within_budget(
+        self, scored: List[Dict[str, Any]], chunks: List[Dict[str, Any]]
+    ) -> List[CompressedChunk]:
+        """Select scored sentences within the configured token budget."""
         selected: List[Dict[str, Any]] = []
         token_budget = self.max_tokens
         for item in scored[: self.keep_top_k]:
