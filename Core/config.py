@@ -52,7 +52,7 @@ INFERENCE_PARAMS = Config.INFERENCE_PARAMS
 MODEL_OVERRIDES = Config.MODEL_OVERRIDES
 
 # Llama.cpp server settings (env-overridable)
-DEFAULT_LLAMA_PORT = int(os.getenv("LLAMA_PORT", "8001"))
+DEFAULT_LLAMA_PORT = int(os.getenv("LLAMA_PORT", "8021"))
 MANAGEMENT_PORT = int(os.getenv("MGMT_PORT", "8002"))
 LLAMA_STARTUP_TIMEOUT = int(os.getenv("LLAMA_STARTUP_TIMEOUT", "30"))
 LLAMA_SHUTDOWN_TIMEOUT = int(os.getenv("LLAMA_SHUTDOWN_TIMEOUT", "5"))

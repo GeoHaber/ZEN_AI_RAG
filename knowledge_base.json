@@ -2,7 +2,7 @@
   "entries": [
     {
       "question": "How do I start the LLM?",
-      "answer": "Run `python start_llm.py` in your terminal. The LLM will start on port 8001.",
+      "answer": "Run `python start_llm.py` in your terminal. The LLM will start on port 8021.",
       "category": "setup",
       "confidence": 0.99,
       "aliases": [
@@ -36,7 +36,7 @@
     },
     {
       "question": "What ports does ZEN AI RAG use?",
-      "answer": "Port 8001: Main LLM, Port 8002: Hub, Port 8003: Voice, Port 8080: Web UI, Port 8020: Traffic Controller (Phi-3-mini).",
+      "answer": "Port 8021: Main LLM, Port 8002: Hub, Port 8003: Voice, Port 8080: Web UI, Port 8020: Traffic Controller (Phi-3-mini).",
       "category": "setup",
       "confidence": 0.99,
       "aliases": [
@@ -189,7 +189,7 @@
     },
     {
       "question": "LLM is not responding",
-      "answer": "Check if start_llm.py is running. Verify port 8001 is available. Check logs in the terminal for errors.",
+      "answer": "Check if start_llm.py is running. Verify port 8021 is available. Check logs in the terminal for errors.",
       "category": "troubleshoot",
       "confidence": 0.99,
       "aliases": [
@@ -207,7 +207,7 @@
     },
     {
       "question": "UI shows connection error",
-      "answer": "Ensure the LLM is running on port 8001. Check if your firewall is blocking the connection. Restart both LLM and UI.",
+      "answer": "Ensure the LLM is running on port 8021. Check if your firewall is blocking the connection. Restart both LLM and UI.",
       "category": "troubleshoot",
       "confidence": 0.99,
       "aliases": [

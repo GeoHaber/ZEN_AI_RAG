@@ -24,6 +24,27 @@ except ImportError:
 
 from config_system import EMOJI, config
 
+
+def _load_process_ownership():
+    # The repo root may not be on sys.path when this copy is imported.
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "process_ownership", Path(__file__).resolve().parent.parent / "process_ownership.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+process_ownership = _load_process_ownership()
+# Same registry the root utils.ProcessManager writes when it spawns a child.
+_OWNED_PIDS_FILE = Path(__file__).resolve().parent.parent / process_ownership.REGISTRY_NAME
+
+
+def _owned_entries() -> dict:
+    return process_ownership.load_registry(_OWNED_PIDS_FILE)
+
 # --- Global Logic ---
 BASE_DIR = config.BASE_DIR
 
@@ -113,10 +134,11 @@ class ProcessManager:
 
     @staticmethod
     def get_zombies(ports: List[int] = None, scripts: List[str] = None) -> Dict[int, Dict]:
-        """Identifies hanging processes by port or script name."""
+        """Stale processes ZEN_AI_RAG started (owned-PID registry) on our ports or running our scripts."""
         zombies = {}
         if not psutil:
             return zombies
+        ours = process_ownership.owned_pids(_owned_entries())
 
         target_ports = ports or [
             config.llm_port,
@@ -137,6 +159,8 @@ class ProcessManager:
         try:
             for conn in psutil.net_connections(kind="inet"):
                 if conn.laddr.port in target_ports and conn.status == "LISTEN":
+                    if conn.pid not in ours:
+                        continue  # not ours: never a zombie
                     try:
                         p = psutil.Process(conn.pid)
                         # Skip self and parent (py.exe launcher)
@@ -159,6 +183,8 @@ class ProcessManager:
                 pid = p.info["pid"]
                 # Skip self, parent, and already-detected
                 if pid in (current_pid, parent_pid) or pid in zombies:
+                    continue
+                if pid not in ours:
                     continue
                 cmd = p.info["cmdline"] or []
                 cmd_str = " ".join(cmd).lower()
@@ -216,13 +242,12 @@ class ProcessManager:
             if ans != "y":
                 return False
 
+        ours = process_ownership.owned_pids(_owned_entries())
         for pid in zombies:
+            if pid not in ours:
+                continue
             try:
-                if psutil:
-                    p = psutil.Process(pid)
-                    p.kill()
-                else:
-                    os.kill(pid, signal.SIGTERM)
+                psutil.Process(pid).kill()
                 safe_print(f"  {EMOJI['success']} Terminated PID {pid}")
             except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
                 pass
@@ -330,11 +355,12 @@ def kill_process_tree(pid):
 
 
 def kill_process_by_name(name: str):
-    """Legacy shim."""
+    """Kill processes with this exe name that ZEN_AI_RAG started; others are left alone."""
     if not psutil:
         return
-    for p in psutil.process_iter(["name"]):
-        if p.info["name"] == name:
+    ours = process_ownership.owned_pids(_owned_entries())
+    for p in psutil.process_iter(["pid", "name"]):
+        if p.info["name"] == name and p.info["pid"] in ours:
             try:
                 p.kill()
             except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -342,11 +368,14 @@ def kill_process_by_name(name: str):
 
 
 def kill_process_by_port(port: int):
-    """Legacy shim."""
+    """Kill the listener on this port only if ZEN_AI_RAG started it."""
     if not psutil:
         return
-    for conn in psutil.net_connections():
-        if conn.laddr.port == port:
+    ours = process_ownership.owned_pids(_owned_entries())
+    for conn in psutil.net_connections(kind="inet"):
+        if not conn.pid or not conn.laddr or conn.laddr.port != port or conn.status != "LISTEN":
+            continue
+        if conn.pid in ours:
             try:
                 psutil.Process(conn.pid).kill()
             except (psutil.NoSuchProcess, psutil.AccessDenied):

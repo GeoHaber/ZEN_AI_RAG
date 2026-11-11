@@ -1,6 +1,16 @@
+import os
+import pytest
 import requests
 import json
 import logging
+
+pytestmark = [
+    pytest.mark.live_server,
+    pytest.mark.skipif(
+        os.environ.get("ZENA_RUN_LIVE_SERVER_TESTS") != "1",
+        reason="Live server test requires explicit opt-in: ZENA_RUN_LIVE_SERVER_TESTS=1",
+    ),
+]
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ConsensusTest")
@@ -26,7 +36,8 @@ def start_server():
     # Needs to be in root dir
     # Capture output to file for debugging
     log_file = open("server_log.txt", "w")
-    SERVER_PROC = subprocess.Popen(cmd, cwd=".", stdout=log_file, stderr=subprocess.STDOUT, shell=False)
+    env = dict(os.environ, ZENA_SKIP_PRUNE="1")  # a test server never prunes the machine
+    SERVER_PROC = subprocess.Popen(cmd, cwd=".", env=env, stdout=log_file, stderr=subprocess.STDOUT, shell=False)
 
     # Wait for 8002
     import time
@@ -75,42 +86,44 @@ def launch_expert():
 
 def test_consensus():
     """Test consensus."""
-    if not start_server():
-        logger.error("❌ Failed to start server in time")
-        if SERVER_PROC:
-            SERVER_PROC.kill()
-        return
-
-    if not launch_expert():
-        logger.error("❌ Failed to launch expert")
-        if SERVER_PROC:
-            SERVER_PROC.kill()
-        return
-
-    logger.info("🧠 Testing Deep Thinking (Council) Mode...")
-
-    payload = {"message": "Who are you? Are you Qwen or TinyLlama?", "mode": "council"}
-
+    if os.environ.get("ZENA_RUN_LIVE_SERVER_TESTS") != "1":
+        pytest.skip("Live server test requires explicit opt-in: ZENA_RUN_LIVE_SERVER_TESTS=1")
     try:
-        resp = requests.post(API_URL, json=payload, timeout=60)
-        logger.info(f"Response Status: {resp.status_code}")
+        if not start_server():
+            logger.error("❌ Failed to start server in time")
+            return
 
-        if resp.status_code == 200:
-            data = resp.json()
-            logger.info("✅ Success!")
-            logger.info(f"Response: {data['response'][:200]}...")  # Print snippet
-            logger.info(f"Mode: {data.get('mode')}")
+        if not launch_expert():
+            logger.error("❌ Failed to launch expert")
+            return
 
-            if "TinyLlama" in data["response"] or "Qwen" in data["response"]:
-                logger.info("✅ Models identified in response!")
+        logger.info("🧠 Testing Deep Thinking (Council) Mode...")
+
+        payload = {"message": "Who are you? Are you Qwen or TinyLlama?", "mode": "council"}
+
+        try:
+            resp = requests.post(API_URL, json=payload, timeout=60)
+            logger.info(f"Response Status: {resp.status_code}")
+
+            if resp.status_code == 200:
+                data = resp.json()
+                logger.info("✅ Success!")
+                logger.info(f"Response: {data['response'][:200]}...")  # Print snippet
+                logger.info(f"Mode: {data.get('mode')}")
+
+                if "TinyLlama" in data["response"] or "Qwen" in data["response"]:
+                    logger.info("✅ Models identified in response!")
+                else:
+                    logger.warning("⚠️ Could not explicitly identify models in text (might be hidden by consensus)")
+
             else:
-                logger.warning("⚠️ Could not explicitly identify models in text (might be hidden by consensus)")
+                logger.error(f"❌ Failed: {resp.text}")
 
-        else:
-            logger.error(f"❌ Failed: {resp.text}")
-
-    except Exception as e:
-        logger.error(f"❌ Request Error: {e}")
+        except Exception as e:
+            logger.error(f"❌ Request Error: {e}")
+    finally:
+        if SERVER_PROC:
+            SERVER_PROC.kill()
 
 
 if __name__ == "__main__":

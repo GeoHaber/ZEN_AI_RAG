@@ -110,7 +110,7 @@ class LocalLlamaAdapter(BaseLLMAdapter):
     def __init__(self, endpoint: Optional[str] = None):
         super().__init__()
         self.adapter = None
-        self._endpoint = endpoint or "http://127.0.0.1:8001"
+        self._endpoint = endpoint or "http://127.0.0.1:8021"
 
         # Try in-memory FIFO adapter first
         try:

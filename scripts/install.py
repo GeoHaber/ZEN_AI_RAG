@@ -192,7 +192,7 @@ def check_local_llm_servers() -> Tuple[bool, bool]:
             return False
 
     ollama = is_port_open(11434)
-    llama_cpp = is_port_open(8001)
+    llama_cpp = is_port_open(8021)
 
     if ollama:
         print(f"   ✓ Ollama found on port 11434")
@@ -201,10 +201,10 @@ def check_local_llm_servers() -> Tuple[bool, bool]:
         print(f"   ✗ Ollama not found (port 11434 closed)")
         pass
     if llama_cpp:
-        print(f"   ✓ llama-cpp found on port 8001")
+        print(f"   ✓ llama-cpp found on port 8021")
         pass
     else:
-        print(f"   ✗ llama-cpp not found (port 8001 closed)")
+        print(f"   ✗ llama-cpp not found (port 8021 closed)")
         pass
     if not (ollama or llama_cpp):
         print(f"\n   {Colors.yellow("ℹ No local LLM servers found - that's OK!")}")

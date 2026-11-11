@@ -8,7 +8,9 @@ Strictly follows zena_master_spec.md v3.1.
 
 import os
 import sys
+import json
 import time
+import threading
 import socket
 import logging
 import subprocess
@@ -23,6 +25,7 @@ except ImportError:
     psutil = None
 
 from config_system import EMOJI, config
+import process_ownership
 
 # --- Global Logic ---
 BASE_DIR = config.BASE_DIR
@@ -121,31 +124,54 @@ class ProcessManager:
 
     @staticmethod
     def get_zombies(ports: List[int] = None, scripts: List[str] = None) -> Dict[int, Dict]:
-        """Identifies hanging processes by port or script name."""
+        """Stale processes ZEN_AI_RAG started (owned-PID registry) on our ports or running our scripts.
+
+        Anything else on those ports or with those names is reported and left alone.
+        """
         zombies = {}
         if not psutil:
             return zombies
+        ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
+        foreign = set()
 
         target_ports = ports or [config.llm_port, config.mgmt_port, config.ui_port, config.voice_port]
-        target_scripts = scripts or ["zena.py", "start_llm.py", "llama-server.exe"]
+        raw_scripts = scripts if scripts is not None else ["zena.py", "start_llm.py", "llama-server.exe"]
+        # Never treat generic interpreter names as hanging-instance script targets
+        _generic_interpreters = {"python", "python.exe", "pythonw", "pythonw.exe", "pwsh", "pwsh.exe"}
+        target_scripts = [s for s in raw_scripts if s.lower() not in _generic_interpreters]
 
-        # Get current process and parent (to avoid killing launcher like py.exe)
+        # Protect current process and all ancestors (shell, pytest, IDE) from self-termination
         current_pid = os.getpid()
+        protected_pids = {current_pid}
         try:
-            parent_pid = psutil.Process(current_pid).ppid()
+            for parent in psutil.Process(current_pid).parents():
+                protected_pids.add(parent.pid)
         except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
-            parent_pid = None
+            pass
 
         # 1. Port-based detection
         try:
             for conn in psutil.net_connections(kind="inet"):
-                if conn.laddr.port in target_ports and conn.status != "LISTEN":
+                if (
+                    not conn.pid
+                    or not conn.laddr
+                    or conn.laddr.port not in target_ports
+                    or conn.status != "LISTEN"
+                ):
+                    continue
+                if conn.pid in protected_pids:
+                    continue
+                if conn.pid not in ours:
+                    if conn.pid not in foreign:
+                        foreign.add(conn.pid)
+                        safe_print(
+                            f"[Guard] Port {conn.laddr.port} is held by {process_ownership.describe(conn.pid)}, "
+                            "which is not recorded as started by ZEN_AI_RAG; leaving it alone.",
+                            level="warning",
+                        )
                     continue
                 try:
                     p = psutil.Process(conn.pid)
-                    # Skip self and parent (py.exe launcher)
-                    if conn.pid in (current_pid, parent_pid):
-                        continue
                     zombies[conn.pid] = {
                         "type": "Port Conflict",
                         "port": conn.laddr.port,
@@ -161,8 +187,9 @@ class ProcessManager:
         for p in psutil.process_iter(["pid", "name", "cmdline"]):
             try:
                 pid = p.info["pid"]
-                # Skip self, parent, and already-detected
-                if pid in (current_pid, parent_pid) or pid in zombies:
+                if pid in protected_pids or pid in zombies or pid in foreign:
+                    continue
+                if pid not in ours:
                     continue
                 cmd = p.info["cmdline"] or []
                 cmd_str = " ".join(cmd).lower()
@@ -216,18 +243,143 @@ class ProcessManager:
             if ans != "y":
                 return False
 
+        ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
         for pid in zombies:
+            if pid not in ours:
+                continue  # re-checked at kill time: never auto-kill anything we did not start
             try:
-                if psutil:
-                    p = psutil.Process(pid)
-                    p.kill()
-                else:
-                    os.kill(pid, signal.SIGTERM)
+                psutil.Process(pid).kill()
                 safe_print(f"  {EMOJI['success']} Terminated PID {pid}")
             except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
                 pass
         time.sleep(1)
         return True
+
+    _OWNED_PIDS_FILE = BASE_DIR / ".zenai_owned_pids.json"
+    _REGISTRY_LOCK = threading.RLock()
+
+    @staticmethod
+    def _load_owned_pids() -> Dict[str, Dict]:
+        """Load the registry of child PIDs spawned by this ZEN_AI_RAG app."""
+        try:
+            if ProcessManager._OWNED_PIDS_FILE.exists():
+                data = json.loads(ProcessManager._OWNED_PIDS_FILE.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+        return {}
+
+    @staticmethod
+    def _save_owned_pids(entries: Dict[str, Dict]) -> None:
+        """Persist the registry of child PIDs spawned by this ZEN_AI_RAG app."""
+        # temp file + replace: a crash mid-write leaves the previous registry intact
+        target = Path(ProcessManager._OWNED_PIDS_FILE)
+        tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+        try:
+            tmp.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+            os.replace(tmp, target)
+        except Exception:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+    @staticmethod
+    def register_owned_pid(pid: int, name: str = "", port: int = None) -> None:
+        """Record a child PID started by ZEN_AI_RAG so only our own stale processes are ever pruned."""
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+            return  # e.g. a mocked Popen in tests
+        create_time = None
+        proc_name_actual = name
+        if psutil:
+            try:
+                p = psutil.Process(pid)
+                create_time = p.create_time()
+                proc_name_actual = proc_name_actual or p.name()
+            except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                return
+        with ProcessManager._REGISTRY_LOCK:
+            entries = ProcessManager._load_owned_pids()
+            entries[str(pid)] = {
+                "name": proc_name_actual,
+                "port": port,
+                "create_time": create_time,
+            }
+            ProcessManager._save_owned_pids(entries)
+
+    @staticmethod
+    def unregister_owned_pid(pid: int) -> None:
+        """Remove a child PID from the owned-process registry after shutdown."""
+        if not pid:
+            return
+        with ProcessManager._REGISTRY_LOCK:
+            entries = ProcessManager._load_owned_pids()
+            if entries.pop(str(pid), None) is not None:
+                ProcessManager._save_owned_pids(entries)
+
+    @staticmethod
+    def prune_owned(ports: List[int] = None) -> List[int]:
+        """Terminate ONLY stale processes previously spawned and recorded by ZEN_AI_RAG."""
+        if not psutil:
+            return []
+        with ProcessManager._REGISTRY_LOCK:
+            entries = ProcessManager._load_owned_pids()
+        if not entries:
+            return []
+
+        current_pid = os.getpid()
+        protected_pids = {current_pid}
+        try:
+            for parent in psutil.Process(current_pid).parents():
+                protected_pids.add(parent.pid)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+            pass
+
+        killed: List[int] = []
+        remaining: Dict[str, Dict] = {}
+        for pid_str, info in entries.items():
+            try:
+                pid = int(pid_str)
+            except ValueError:
+                continue
+            if pid in protected_pids:
+                remaining[pid_str] = info
+                continue
+            if ports is not None and info.get("port") not in ports:
+                # Keep tracking owned processes on other ports
+                if psutil.pid_exists(pid):
+                    remaining[pid_str] = info
+                continue
+            if not process_ownership.is_owned(pid, entries):
+                continue  # dead, or PID reused by an unrelated process: drop the entry, touch nothing
+            try:
+                p = psutil.Process(pid)
+                # its descendants are ours too (a venv python.exe launcher's real interpreter holds the socket)
+                for child in p.children(recursive=True):
+                    try:
+                        child.terminate()
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+                p.terminate()
+                try:
+                    p.wait(timeout=3)
+                except psutil.TimeoutExpired:
+                    p.kill()
+                killed.append(pid)
+                safe_print(f"  {EMOJI['success']} Terminated owned stale PID {pid} ({p.name()})")
+            except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                continue
+
+        dropped = set(entries) - set(remaining)
+        if dropped:
+            with ProcessManager._REGISTRY_LOCK:
+                latest = ProcessManager._load_owned_pids()
+                for pid_str in dropped:
+                    if latest.get(pid_str) == entries[pid_str]:
+                        latest.pop(pid_str, None)
+                ProcessManager._save_owned_pids(latest)
+        return killed
 
 
 # --- Hardware Profiling ---
@@ -296,30 +448,45 @@ def kill_process_tree(pid):
     return ProcessManager.kill_tree(pid)
 
 
-def kill_process_by_name(name: str):
-    """Legacy shim."""
+def kill_process_by_name(name: str) -> List[int]:
+    """Kill processes with this exe name that ZEN_AI_RAG started. Others with the name are left alone."""
+    killed: List[int] = []
     if not psutil:
-        return
-    for p in psutil.process_iter(["name"]):
-        if p.info["name"] != name:
+        return killed
+    ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
+    for p in psutil.process_iter(["pid", "name"]):
+        if p.info["name"] != name or p.info["pid"] not in ours:
             continue
         try:
             p.kill()
+            killed.append(p.info["pid"])
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
+    return killed
 
 
-def kill_process_by_port(port: int):
-    """Legacy shim."""
+def kill_process_by_port(port: int) -> List[int]:
+    """Kill the listener on this port only if ZEN_AI_RAG started it. Others are reported, not touched."""
+    killed: List[int] = []
     if not psutil:
-        return
-    for conn in psutil.net_connections():
-        if conn.laddr.port != port:
+        return killed
+    ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
+    for conn in psutil.net_connections(kind="inet"):
+        if not conn.pid or not conn.laddr or conn.laddr.port != port or conn.status != "LISTEN":
+            continue
+        if conn.pid not in ours:
+            safe_print(
+                f"[Guard] Port {port} is held by {process_ownership.describe(conn.pid)}, "
+                "which is not recorded as started by ZEN_AI_RAG; leaving it alone.",
+                level="warning",
+            )
             continue
         try:
             psutil.Process(conn.pid).kill()
+            killed.append(conn.pid)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
+    return killed
 
 
 def trace_log(msg: str, level: str = "info"):

@@ -7,9 +7,12 @@ import signal
 import sys
 from pathlib import Path
 
+# Starts real servers / kills real processes: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
+
 # Config
 HUB_URL = "http://127.0.0.1:8002"
-ENGINE_URL = "http://127.0.0.1:8001"
+ENGINE_URL = "http://127.0.0.1:8021"
 ROOT_DIR = Path(__file__).parent.parent.resolve()
 START_SCRIPT = ROOT_DIR / "start_llm.py"
 
@@ -20,13 +23,14 @@ def llm_server():
     print(f"\n[Test] Launching {START_SCRIPT}...")
     # Run in Hub Mode or just normal mode? Normal mode starts engine.
     # We use --hub-only to test API first, or full run?
-    # User wants to test "start stop", so full run is better, but risky on CI/local unless we assume 8001/8002 are free.
+    # User wants to test "start stop", so full run is better, but risky on CI/local unless we assume 8021/8002 are free.
 
     # We will assume environment is clean or we can kill existing.
 
     proc = subprocess.Popen(
         [sys.executable, str(START_SCRIPT), "--hub-only"],  # Start safe hub only first
         cwd=ROOT_DIR,
+        env=dict(os.environ, ZENA_SKIP_PRUNE="1"),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,

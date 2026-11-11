@@ -230,7 +230,7 @@ class UIHandlers:
                             # Request TTS synthesis
                             async with httpx.AsyncClient() as client:
                                 response = await client.post(
-                                    "http://localhost:8001/voice/speak", json={"text": text_to_read}
+                                    "http://localhost:8021/voice/speak", json={"text": text_to_read}
                                 )
                                 if response.status_code == 200:
                                     data = response.json()
@@ -965,7 +965,7 @@ class UIHandlers:
 
         while self.ui_state.is_valid:
             try:
-                llm_online = await asyncio.to_thread(is_port_active, 8001)
+                llm_online = await asyncio.to_thread(is_port_active, 8021)
                 hub_online = await asyncio.to_thread(is_port_active, 8002)
 
                 status_text = "OFFLINE"

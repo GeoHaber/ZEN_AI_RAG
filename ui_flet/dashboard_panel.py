@@ -73,7 +73,7 @@ def _build_quality_dashboard_part2(results_column, status_text):
 
             async with httpx.AsyncClient() as client:
                 # Get model info
-                resp = await client.get("http://127.0.0.1:8001/v1/models", timeout=10)
+                resp = await client.get("http://127.0.0.1:8021/v1/models", timeout=10)
                 resp.json() if resp.status_code == 200 else {}
 
             # Run benchmark questions

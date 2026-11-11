@@ -223,9 +223,9 @@ class ZenHeart:
         """Start the llama-server engine with optimal hardware settings."""
         cmd = self._build_engine_cmd()
 
-        # Guard: Clean port
+        # Guard: Clean port (only prune stale processes owned by ZEN_AI_RAG)
         if is_port_active(config.llm_port):
-            ProcessManager.prune(ports=[config.llm_port], auto_confirm=True)
+            ProcessManager.prune_owned(ports=[config.llm_port])
 
         # Launch
         try:
@@ -243,6 +243,7 @@ class ZenHeart:
             )
 
             self.monitored_pids[self.server_process.pid] = "Llama Engine"
+            ProcessManager.register_owned_pid(self.server_process.pid, "llama-server.exe", port=config.llm_port)
 
             # Attach Relay
             self.server_relay = LogRelay(self.server_process)

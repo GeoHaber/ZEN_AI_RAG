@@ -1,19 +1,8 @@
-import psutil
+"""Stop the ZEN_AI_RAG Hub on :8002 -- only if this repo started it (owned-PID registry)."""
 import sys
+from pathlib import Path
 
-port = 8002
-killed = []
-for proc in psutil.process_iter(["pid", "name"]):
-    try:
-        for conn in proc.connections(kind="inet"):
-            if not conn.laddr.port == port:
-                continue
-            print("Killing", proc.pid, proc.info.get("name"))
-            try:
-                proc.terminate()
-            except Exception as e:
-                print("terminate failed", e)
-            killed.append(proc.pid)
-    except Exception:
-        pass
-print("killed:", killed)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import kill_process_by_port  # noqa: E402
+
+print("killed:", kill_process_by_port(8002))

@@ -189,7 +189,7 @@ def check_local_llm_servers() -> Tuple[bool, bool]:
             return False
 
     ollama = check_port("localhost", 11434, "Ollama")
-    llama_cpp = check_port("localhost", 8001, "llama-cpp")
+    llama_cpp = check_port("localhost", 8021, "llama-cpp")
 
     if not (ollama or llama_cpp):
         logger.info("No local LLM servers found - will use External LLMs")

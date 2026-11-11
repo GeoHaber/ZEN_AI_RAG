@@ -20,7 +20,7 @@ class ChatHandler:
                 return True
 
             try:
-                # Forward to LLM Engine (8001)
+                # Forward to LLM Engine (8021)
                 # We resolve the engine name from current active model
                 from zena_mode.server import MODEL_PATH
 

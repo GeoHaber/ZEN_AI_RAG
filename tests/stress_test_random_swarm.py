@@ -12,13 +12,17 @@ if str(root) not in sys.path:
     sys.path.append(str(root))
 
 from zena_mode.arbitrage import SwarmArbitrator
+import pytest
 from test_utils import _default_models_dir
+
+# Starts real servers / kills real processes: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
 
 # Configuration
 MODEL_DIR = _default_models_dir()
 START_LLM_SCRIPT = Path(__file__).resolve().parent.parent / "start_llm.py"
-PORTS = [8001] + list(range(8005, 8011))  # Ports for up to 7 experts
-REF_PORT = 8001
+PORTS = [8021] + list(range(8005, 8011))  # Ports for up to 7 experts
+REF_PORT = 8021
 
 
 def get_available_models():
@@ -26,9 +30,11 @@ def get_available_models():
 
 
 def kill_swarm():
-    """Kill any existing llama-server or start_llm processes."""
-    print("[Clean] Cleaning up existing processes...")
-    subprocess.run(["taskkill", "/F", "/IM", "llama-server.exe", "/T"], capture_output=True, shell=False)
+    """Kill llama-servers this repo started (never the shared engine or other apps)."""
+    from utils import kill_process_by_name
+
+    print("[Clean] Cleaning up our own llama-server processes...")
+    kill_process_by_name("llama-server.exe")
     time.sleep(2)
 
 
@@ -36,6 +42,7 @@ def start_expert(model_path, port, agent_idx):
     """Launch a single LLM instance on a specific port."""
     env = os.environ.copy()
     env["LLM_PORT"] = str(port)
+    env["ZENA_SKIP_PRUNE"] = "1"
     # Give limited threads to experts to avoid system choke
     env["LLM_THREADS"] = "2"
 

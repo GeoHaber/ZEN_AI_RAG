@@ -183,6 +183,7 @@ class ZenAIOrchestrator(BaseHTTPRequestHandler):
 
                 # Track
                 EXPERT_PROCESSES[port] = proc
+                ProcessManager.register_owned_pid(proc.pid, "llama-server.exe", port=port)
                 relay = LogRelay(proc, prefix=f"[Expert-{port}]")
                 relay.start()
 
@@ -253,16 +254,15 @@ def validate_environment():
         safe_print(f"❌ Error: Model file seems corrupted or incomplete: {MODEL_PATH}")
         return False
 
-    # 3. Port Check (Self-Correction)
+    # 3. Port Check (Self-Correction — only prune PIDs owned by ZEN_AI_RAG)
     critical_ports = [config.llm_port, config.mgmt_port]
     for port in critical_ports:
         if is_port_active(port):
-            safe_print(f"⚠️ Port {port} is ALREADY ACTIVE. Attempting cleanup...")
-            # This is a fallback in case zombie_killer missed it
-            kill_process_by_port(port)
-            time.sleep(1)
+            safe_print(f"⚠️ Port {port} is ALREADY ACTIVE. Checking owned ZEN_AI_RAG processes...")
+            ProcessManager.prune_owned(ports=[port])
+            time.sleep(0.5)
             if is_port_active(port):
-                safe_print(f"❌ Error: Port {port} is held by an unkillable process.")
+                safe_print(f"❌ Error: Port {port} is held by a process not recorded as started by ZEN_AI_RAG; not touching it.")
                 return False
 
     safe_print("✅ Pre-flight validation: SUCCESS")
@@ -491,6 +491,7 @@ def launch_expert_process(port: int, threads: int, model_path: Path = None):
         shell=False,
     )
     register_process(f"Expert-{port}", p)
+    ProcessManager.register_owned_pid(p.pid, port=port)
     return p
 
 
@@ -601,7 +602,7 @@ def start_server() -> NoReturn:
     global MODEL_PATH, SERVER_PROCESS, EXPERT_PROCESSES, PENDING_MODEL_SWAP
     relay = None
     # 1. Threading and Model Setup
-    port = env_int("LLM_PORT", 8001)
+    port = env_int("LLM_PORT", 8021)
 
     # ── SHARED-LLM GATE (SSOT) ────────────────────────────────────────────
     # The GeoHab box must host exactly ONE resident gemma -- the shared "Zena"
@@ -628,14 +629,15 @@ def start_server() -> NoReturn:
             except Exception as _rexc:
                 logger.debug("[Engine] shared register failed: %s", _rexc)
         elif not _shared.allow_local_spawn():
-            # Prefer-shared is ON but the service is down. Do NOT silently
-            # spawn a competing gemma -- wait for the watchdog-managed service
-            # to come back, then fail clearly if it never does.
+            # Prefer-shared is ON but the service is down. Do NOT spawn a
+            # competing gemma (OOM guard), and do NOT crash Hub/UI/RAG either:
+            # wait briefly, then stay in shared-LLM deferred mode so per-request
+            # calls automatically pick up :8800 once its watchdog restarts it.
             safe_print(
                 f"[*] Shared Zena LLM ({_shared.shared_base_url()}) not yet up — "
-                "waiting before considering a local engine..."
+                "waiting briefly before continuing in deferred shared-LLM mode..."
             )
-            if _shared.wait_for_shared(timeout=float(env_int("ZENA_SHARED_WAIT_SECS", 60))):
+            if _shared.wait_for_shared(timeout=float(env_int("ZENA_SHARED_WAIT_SECS", 10))):
                 use_shared_llm = True
                 safe_print("[*] Shared Zena LLM came online — using it.")
                 try:
@@ -643,13 +645,11 @@ def start_server() -> NoReturn:
                 except Exception:
                     pass
             else:
+                use_shared_llm = True
                 safe_print(
-                    "❌ Shared Zena LLM is unreachable and ZENA_ALLOW_LOCAL_LLM_SPAWN "
-                    "is not set. Refusing to spawn a second gemma (OOM guard). "
-                    "Start the :8800 service, or set ZENA_ALLOW_LOCAL_LLM_SPAWN=1 "
-                    "for an isolated/offline run."
+                    "⚠️ Shared Zena LLM is currently unreachable; continuing Hub/UI/RAG "
+                    "in deferred shared-LLM mode without spawning a local gemma (OOM guard)."
                 )
-                sys.exit(1)
         else:
             safe_print(
                 "[*] Shared Zena LLM down but ZENA_ALLOW_LOCAL_LLM_SPAWN=1 — "
@@ -696,13 +696,11 @@ def start_server() -> NoReturn:
 
     # Removed --flash-attn as it can cause crashes on unsupported hardware
 
-    # 2. Robust Startup Cleanup
-    # 2. Startup Guard - Orchestrator handles pruning, but we do a safe check
+    # 2. Startup Guard - only ever prune stale processes started by ZEN_AI_RAG
     if os.environ.get("ZENA_SKIP_PRUNE") != "1":
-        safe_print("[*] Engine Guard: Ensuring ports are clean...")
-        ProcessManager.prune(port, allowed_names=["llama-server.exe", "python.exe"])
-        kill_process_by_name("llama-server.exe")
-        time.sleep(1)
+        safe_print("[*] Engine Guard: Cleaning up only owned ZEN_AI_RAG stale processes...")
+        ProcessManager.prune_owned(ports=[port])
+        time.sleep(0.5)
 
     try:
         # Start Hub if this is the primary server or not in bypass mode
@@ -737,6 +735,7 @@ def start_server() -> NoReturn:
                 relay = LogRelay(SERVER_PROCESS)
                 relay.start()
                 register_process("LLM-Server", SERVER_PROCESS, critical=True)
+                ProcessManager.register_owned_pid(SERVER_PROCESS.pid, "llama-server.exe", port=port)
             except FileNotFoundError as e:
                 logger.error(f"[Engine] Native server launch failed: {e}")
                 if SERVER_PROCESS and SERVER_PROCESS.poll() is None:
@@ -768,6 +767,7 @@ def start_server() -> NoReturn:
             ui_relay.start()
 
             register_process("RAG-UI", ui_process, critical=False)
+            ProcessManager.register_owned_pid(ui_process.pid, port=config.ui_port)
             safe_print(f"[*] UI Launched ({ui_script.name}) - Logs proxied to debug log")
 
         # 3. Health Check Wait
@@ -868,6 +868,7 @@ def start_server() -> NoReturn:
                             relay = LogRelay(SERVER_PROCESS)
                             relay.start()
                             register_process("LLM-Server", SERVER_PROCESS, critical=True)
+                            ProcessManager.register_owned_pid(SERVER_PROCESS.pid, "llama-server.exe", port=port)
 
                             # Reset Flag
                             PENDING_MODEL_SWAP = None
@@ -911,12 +912,14 @@ def start_server() -> NoReturn:
         if SERVER_PROCESS:
             try:
                 ProcessManager.kill_tree(SERVER_PROCESS.pid)
+                ProcessManager.unregister_owned_pid(SERVER_PROCESS.pid)
             except Exception as exc:
                 logger.debug("%s", exc)
         with EXPERT_LOCK:
             for p in EXPERT_PROCESSES.values():
                 try:
                     ProcessManager.kill_tree(p.pid)
+                    ProcessManager.unregister_owned_pid(p.pid)
                 except Exception as exc:
                     logger.debug("%s", exc)
         safe_print("[*] Orchestrator shutdown complete.")

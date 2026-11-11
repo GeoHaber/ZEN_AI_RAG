@@ -568,7 +568,7 @@ class ConcreteBackend:
         try:
             import requests
             resp = requests.post(
-                "http://127.0.0.1:8001/voice/speak",
+                "http://127.0.0.1:8021/voice/speak",
                 json={"text": text},
                 timeout=30,
             )
@@ -580,7 +580,7 @@ class ConcreteBackend:
         try:
             import requests
             resp = requests.get(
-                "http://127.0.0.1:8001/voice/devices", timeout=5
+                "http://127.0.0.1:8021/voice/devices", timeout=5
             )
             return resp.json().get("devices", []) if resp.ok else []
         except Exception:

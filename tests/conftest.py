@@ -85,26 +85,32 @@ if "zena_mode.handlers" not in sys.modules:
     sys.modules["zena_mode.handlers"] = _zh
     setattr(sys.modules["zena_mode"], "handlers", _zh)
 
-# Stub config_system.config and utils if not importable
+# Stub config_system.config and utils only if the real modules are not importable
 if "config_system" not in sys.modules:
-    _cs = types.ModuleType("config_system")
-    _cs.config = type("Config", (), {
-        "get": lambda self, *a, **kw: kw.get("default"),
-        "__getattr__": lambda self, name: None,
-    })()
-    sys.modules["config_system"] = _cs
+    try:
+        import config_system  # noqa: F401
+    except Exception:
+        _cs = types.ModuleType("config_system")
+        _cs.config = type("Config", (), {
+            "get": lambda self, *a, **kw: kw.get("default"),
+            "__getattr__": lambda self, name: None,
+        })()
+        sys.modules["config_system"] = _cs
 
 if "utils" not in sys.modules:
-    _ut = types.ModuleType("utils")
-    import logging as _logging
-    _ut.logger = _logging.getLogger("zenai_test")
-    _ut.ensure_package = lambda *a, **kw: None
-    _ut.safe_print = print
-    _ut.ProcessManager = type("ProcessManager", (), {})
-    _ut.is_port_active = lambda port: False
-    _ut.kill_process_by_name = lambda *a: None
-    _ut.kill_process_by_port = lambda *a: None
-    sys.modules["utils"] = _ut
+    try:
+        import utils  # noqa: F401
+    except Exception:
+        _ut = types.ModuleType("utils")
+        import logging as _logging
+        _ut.logger = _logging.getLogger("zenai_test")
+        _ut.ensure_package = lambda *a, **kw: None
+        _ut.safe_print = print
+        _ut.ProcessManager = type("ProcessManager", (), {})
+        _ut.is_port_active = lambda port: False
+        _ut.kill_process_by_name = lambda *a: None
+        _ut.kill_process_by_port = lambda *a: None
+        sys.modules["utils"] = _ut
 
 # Now try to load server.py (it depends on handlers + config_system + utils)
 _fqn_srv = "zena_mode.server"
@@ -125,8 +131,8 @@ if _fqn_srv not in sys.modules:
 
 @pytest.fixture
 def mock_llm_api():
-    """Fixture to mock LLM API responses (8001)."""
-    with respx.mock(base_url="http://127.0.0.1:8001", assert_all_called=False) as respx_mock:
+    """Fixture to mock LLM API responses (8021)."""
+    with respx.mock(base_url="http://127.0.0.1:8021", assert_all_called=False) as respx_mock:
         # Health check
         respx_mock.get("/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
 
@@ -270,3 +276,21 @@ def event_loop():
     loop = asyncio.new_event_loop()
     yield loop
     loop.close()
+
+
+# ── Tests that start real ZEN_AI_RAG servers or kill real processes ──────────
+# 2026-11-11 a default-suite run started the real server, whose startup killed
+# 23 unrelated processes. Mark such modules `pytestmark = pytest.mark.live_server`;
+# they run only with ZENA_RUN_LIVE_SERVER_TESTS=1.
+LIVE_SERVER_OPT_IN = "ZENA_RUN_LIVE_SERVER_TESTS"
+
+
+def pytest_collection_modifyitems(config, items):
+    import os
+
+    if os.environ.get(LIVE_SERVER_OPT_IN) == "1":
+        return
+    skip = pytest.mark.skip(reason=f"starts/kills real servers; opt in with {LIVE_SERVER_OPT_IN}=1")
+    for item in items:
+        if item.get_closest_marker("live_server"):
+            item.add_marker(skip)

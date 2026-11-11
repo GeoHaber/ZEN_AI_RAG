@@ -13,6 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config_system import config
 
+# Starts real servers / kills real processes: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
+
 
 class TestLLMChaos:
     """Explicitly verify 'Iron-Clad' resilience of the LLM Engine."""
@@ -72,9 +75,16 @@ class TestLLMChaos:
         assert is_port_active(config.llm_port), "Engine not running at start of test"
 
         # 2. Find the PID
+        # Only a llama-server this repo started; never the shared engine.
+        import process_ownership
+        from utils import ProcessManager
+
+        owned = ProcessManager._load_owned_pids()
         target_pid = None
         for p in psutil.process_iter(["pid", "name", "cmdline"]):
             if "llama-server" not in p.info["name"].lower():
+                continue
+            if not process_ownership.is_owned(p.info["pid"], owned):
                 continue
             target_pid = p.info["pid"]
             break

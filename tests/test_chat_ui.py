@@ -22,7 +22,7 @@ async def test_llm_backend():
     print("TEST 1: LLM Backend Connectivity")
     print("=" * 60)
 
-    api_url = "http://127.0.0.1:8001/v1/chat/completions"
+    api_url = "http://127.0.0.1:8021/v1/chat/completions"
 
     payload = {
         "messages": [
@@ -48,7 +48,7 @@ async def test_llm_backend():
                 print(f"  ❌ HTTP Error: {response.status_code}")
                 return False
     except httpx.ConnectError:
-        print("  ❌ Cannot connect to LLM backend on port 8001")
+        print("  ❌ Cannot connect to LLM backend on port 8021")
         print("     Make sure start_llm.py is running!")
         return False
     except Exception as e:
@@ -63,7 +63,7 @@ async def test_streaming_response():
     print("TEST 2: Streaming Response")
     print("=" * 60)
 
-    api_url = "http://127.0.0.1:8001/v1/chat/completions"
+    api_url = "http://127.0.0.1:8021/v1/chat/completions"
 
     payload = {
         "messages": [

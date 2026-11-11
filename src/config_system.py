@@ -64,7 +64,7 @@ class ConfigAdapter:
 
     # Backend server ports
     mgmt_port = 8002
-    llm_port = 8001
+    llm_port = 8021
     ui_port = 8501
     voice_port = 8003
     host = "localhost"

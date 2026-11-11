@@ -7,7 +7,7 @@ import os
 import time
 from nicegui import ui
 from config_system import config
-from utils import is_port_active
+from utils import ProcessManager, is_port_active
 from zena_mode.gateway_telegram import run_gateway as run_telegram_gateway
 from zena_mode.gateway_whatsapp import run_whatsapp_gateway
 from zena_mode.auto_updater import check_for_updates, get_local_version, ModelScout
@@ -35,12 +35,13 @@ def start_backend_server():
     # For now, we just run the standard server.
 
     try:
-        subprocess.Popen(
+        proc = subprocess.Popen(
             cmd,
             cwd=str(config.BASE_DIR),
             creationflags=subprocess.CREATE_NEW_CONSOLE if os.name == "nt" else 0,
             shell=False,
         )
+        ProcessManager.register_owned_pid(proc.pid, port=mgmt_port)
         logger.info("[Background] Backend launch command issued.")
 
         # Give it a second to bind

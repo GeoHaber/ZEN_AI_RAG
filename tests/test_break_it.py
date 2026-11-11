@@ -428,6 +428,90 @@ class TestProcessManagement:
             # Some exceptions are expected (no zombies to prune)
             pass
 
+    def test_get_zombies_ignores_unrelated_ports_and_generic_interpreters(self, tmp_path, monkeypatch):
+        """Regression: unrelated ports, python.exe, and listeners we did not start are never zombies."""
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+        from utils import ProcessManager
+
+        monkeypatch.setattr(ProcessManager, "_OWNED_PIDS_FILE", tmp_path / ".zenai_owned_pids.json")
+        ProcessManager._save_owned_pids(
+            {"41814": {"name": "llama-server.exe", "port": 8001, "create_time": 1000.0}}
+        )
+
+        unrelated_conn = SimpleNamespace(pid=41812, laddr=SimpleNamespace(port=64626), status="LISTEN")
+        non_listen_conn = SimpleNamespace(pid=41813, laddr=SimpleNamespace(port=8001), status="ESTABLISHED")
+        target_conn = SimpleNamespace(pid=41814, laddr=SimpleNamespace(port=8001), status="LISTEN")
+
+        fake_proc = MagicMock()
+        fake_proc.name.return_value = "llama-server.exe"
+        fake_proc.cmdline.return_value = ["llama-server.exe", "--port", "8001"]
+        fake_proc.parents.return_value = []
+        fake_proc.create_time.return_value = 1000.0
+
+        fake_py_iter = MagicMock()
+        fake_py_iter.info = {"pid": 10568, "name": "python.exe", "cmdline": ["python.exe", "-m", "pytest"]}
+
+        with (
+            patch("utils.psutil.net_connections", return_value=[unrelated_conn, non_listen_conn, target_conn]),
+            patch("utils.psutil.Process", return_value=fake_proc),
+            patch("utils.psutil.process_iter", return_value=[fake_py_iter]),
+        ):
+            zombies = ProcessManager.get_zombies(ports=[8001], scripts=["llama-server.exe", "python.exe"])
+
+        assert 41812 not in zombies
+        assert 41813 not in zombies
+        assert 10568 not in zombies
+        assert 41814 in zombies  # recorded in the owned registry with a matching create_time
+        assert zombies[41814]["type"] == "Port Conflict"
+        assert zombies[41814]["port"] == 8001
+
+        # The same listener, not in the registry (e.g. MARKET_AI or the shared engine), is left alone.
+        ProcessManager._save_owned_pids({})
+        with (
+            patch("utils.psutil.net_connections", return_value=[target_conn]),
+            patch("utils.psutil.Process", return_value=fake_proc),
+            patch("utils.psutil.process_iter", return_value=[]),
+        ):
+            assert ProcessManager.get_zombies(ports=[8001], scripts=["llama-server.exe"]) == {}
+
+    def test_prune_owned_never_kills_external_or_reused_pids(self, tmp_path, monkeypatch):
+        """Regression: prune_owned only terminates recorded owned PIDs with matching name/create_time."""
+        from unittest.mock import MagicMock, patch
+        from utils import ProcessManager
+
+        monkeypatch.setattr(ProcessManager, "_OWNED_PIDS_FILE", tmp_path / ".zenai_owned_pids.json")
+        ProcessManager._save_owned_pids(
+            {
+                "55555": {"name": "llama-server.exe", "port": 8021, "create_time": 1000.0},
+                "66666": {"name": "llama-server.exe", "port": 8021, "create_time": 2000.0},
+            }
+        )
+
+        owned_proc = MagicMock()
+        owned_proc.name.return_value = "llama-server.exe"
+        owned_proc.create_time.return_value = 1000.0
+
+        reused_proc = MagicMock()
+        reused_proc.name.return_value = "Antigravity.exe"
+        reused_proc.create_time.return_value = 9999.0
+
+        def fake_process(pid):
+            if pid == 55555:
+                return owned_proc
+            if pid == 66666:
+                return reused_proc
+            curr = MagicMock()
+            curr.parents.return_value = []
+            return curr
+
+        with patch("utils.psutil.Process", side_effect=fake_process):
+            killed = ProcessManager.prune_owned(ports=[8021])
+
+        assert killed == [55555]
+        owned_proc.terminate.assert_called_once()
+        reused_proc.terminate.assert_not_called()
+
 
 # =============================================================================
 # 7. DATA PERSISTENCE TESTS

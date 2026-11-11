@@ -220,14 +220,13 @@ def start_app():
         from utils import is_port_active
 
         if is_port_active(ui_port):
-            logger.warning(f"[!] Port {ui_port} is already active. Pruning existing UI...")
-            if not ProcessManager.prune(ports=[ui_port], auto_confirm=True):
-                logger.error(f"[!] Could not clear port {ui_port}. Startup may fail.")
+            logger.warning(f"[!] Port {ui_port} is already active. Pruning owned stale UI...")
+            ProcessManager.prune_owned(ports=[ui_port])
+            if is_port_active(ui_port):
+                logger.error(f"[!] Port {ui_port} is held by a process not recorded as started by ZEN_AI_RAG. Startup may fail.")
 
-        # Check for port conflicts and handle "Zombie junk"
-        if not ProcessManager.prune(auto_confirm=True):
-            print("[!] Startup cancelled due to port conflict.")
-            sys.exit(0)
+        # Check for owned stale child processes only (never kill unrelated processes)
+        ProcessManager.prune_owned()
 
     if "NICEGUI_SCREEN_TEST_PORT" not in os.environ:
         os.environ["NICEGUI_SCREEN_TEST_PORT"] = "8081"

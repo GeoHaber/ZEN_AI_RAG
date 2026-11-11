@@ -81,3 +81,6 @@ xray_report.json
 import_graph.html
 import_graph.dot
 NUL
+
+# Runtime registry of PIDs this app spawned (process_ownership.py)
+.zenai_owned_pids.json

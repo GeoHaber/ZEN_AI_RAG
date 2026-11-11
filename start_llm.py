@@ -216,6 +216,13 @@ def atomic_update_check():
 # Hardware tuning moved to zena_mode.heart_and_brain.ZenHeart
 
 
+def startup_prune() -> bool:
+    """Stop stale processes this repo started (owned-PID registry only). ZENA_SKIP_PRUNE=1 skips it."""
+    if os.environ.get("ZENA_SKIP_PRUNE") == "1":
+        return True
+    return prune_zombies(auto_confirm=True)
+
+
 async def main():
     """Main."""
     try:
@@ -223,7 +230,7 @@ async def main():
 
         # 1. Clean up "Zombies"
         try:
-            if not prune_zombies(auto_confirm=True):
+            if not startup_prune():
                 safe_print(f"{EMOJI['info']} Startup cancelled by user.")
                 return
         except Exception as e:

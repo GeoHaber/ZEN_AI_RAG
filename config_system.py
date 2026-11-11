@@ -61,8 +61,8 @@ class AppConfig:
     """Application configuration with sensible defaults."""
 
     # --- LLM Engine ---
-    LLM_API_URL: str = "http://127.0.0.1:8001"
-    llm_port: int = 8001
+    LLM_API_URL: str = "http://127.0.0.1:8021"
+    llm_port: int = 8021
     HUB_API_URL: str = "http://127.0.0.1:8002"
     VOICE_API_URL: str = "http://127.0.0.1:8003"
 

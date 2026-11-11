@@ -1,3 +1,4 @@
+import os
 import pytest
 import subprocess
 import sys
@@ -8,6 +9,9 @@ from pathlib import Path
 
 # --- Config ---
 from test_utils import _default_models_dir
+
+# Starts real servers / kills real processes: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
 MODEL_DIR = _default_models_dir()
 MODEL_PATH = MODEL_DIR / "qwen2.5-0.5b-instruct-q5_k_m.gguf"
 
@@ -31,14 +35,10 @@ def get_llama_pids():
 
 
 def kill_all_llama():
-    """Cleanup helper"""
-    for proc in psutil.process_iter(["pid", "name"]):
-        if proc.info["name"] != LLAMA_EXE:
-            continue
-        try:
-            proc.kill()
-        except Exception:
-            pass
+    """Cleanup helper: only llama-servers this repo started (never the shared C:/Ai/_bin engine)."""
+    from utils import kill_process_by_name
+
+    kill_process_by_name(LLAMA_EXE)
 
 
 @pytest.fixture(scope="module")
@@ -71,6 +71,7 @@ def _do_test_engine_lifecycle_setup():
     proc_a = subprocess.Popen(
         cmd,
         cwd=ROOT_DIR,
+        env=dict(os.environ, ZENA_SKIP_PRUNE="1"),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         stdin=subprocess.PIPE,  # To send \n if needed
@@ -85,7 +86,7 @@ def _do_test_engine_lifecycle_init():
     """Helper: setup phase for test_engine_lifecycle."""
 
     cmd, proc_a = _do_test_engine_lifecycle_setup()
-    # Wait for startup (API 8001)
+    # Wait for startup (API 8021)
     port_active = False
     pid_a = None
 
@@ -95,7 +96,7 @@ def _do_test_engine_lifecycle_init():
             pid_a = pids[0]
             # Check API
             try:
-                resp = requests.get("http://127.0.0.1:8001/health", timeout=1)
+                resp = requests.get("http://127.0.0.1:8021/health", timeout=1)
                 if resp.status_code == 200:
                     port_active = True
                     break
@@ -111,7 +112,7 @@ def _do_test_engine_lifecycle_init():
         pytest.fail("Instance A failed to start llama-server.exe")
 
     print(f"[Test] Instance A Running (PID: {pid_a})")
-    assert port_active, "API 8001 not responding"
+    assert port_active, "API 8021 not responding"
 
     return cmd, pid_a, proc_a
 
@@ -127,6 +128,7 @@ def test_engine_lifecycle(clean_env):
     # --- Step 2: Start Instance B (Trigger Guard) ---
     print("[Test] Starting Instance B (Should kill A)...")
 
+    # B runs the startup guard on purpose (that is what this test checks); it is owned-only.
     proc_b = subprocess.Popen(
         cmd,
         cwd=ROOT_DIR,

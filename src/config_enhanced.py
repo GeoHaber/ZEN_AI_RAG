@@ -50,7 +50,7 @@ PROVIDERS = {
     "Local (llama-cpp)": ProviderConfig(
         name="Local (llama-cpp)",
         type="local",
-        api_url="http://localhost:8001",
+        api_url="http://localhost:8021",
         requires_api_key=False,
         requires_model_download=True,
         description="Run GGUF models locally using llama.cpp",

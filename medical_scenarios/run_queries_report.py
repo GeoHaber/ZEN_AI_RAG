@@ -19,9 +19,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPORT_PATH = SCRIPT_DIR / "report.txt"
 
 # LLM endpoint: Llama server (OpenAI-compatible) or Ollama
-# Set MEDICAL_LLM_ENDPOINT=http://localhost:8001 or http://localhost:11434
+# Set MEDICAL_LLM_ENDPOINT=http://localhost:8021 or http://localhost:11434
 # Set MEDICAL_LLM_PROVIDER=Ollama or Local (llama-cpp)
-LLM_ENDPOINT = os.environ.get("MEDICAL_LLM_ENDPOINT", "http://localhost:8001")
+LLM_ENDPOINT = os.environ.get("MEDICAL_LLM_ENDPOINT", "http://localhost:8021")
 LLM_PROVIDER = os.environ.get("MEDICAL_LLM_PROVIDER", "Local (llama-cpp)")
 LLM_MODEL = os.environ.get("MEDICAL_LLM_MODEL", "llama3.2")
 

@@ -242,7 +242,7 @@ def chat_base_url() -> str:
 
         return str(config.LLM_API_URL).rstrip("/")
     except Exception:
-        return "http://127.0.0.1:8001"
+        return "http://127.0.0.1:8021"
 
 
 def chat_completions_url() -> str:

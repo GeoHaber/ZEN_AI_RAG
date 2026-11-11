@@ -115,7 +115,7 @@ def build_footer(ui_state, handlers, locale):
                         import httpx
 
                         async with httpx.AsyncClient() as client:
-                            response = await client.get("http://localhost:8001/voice/devices")
+                            response = await client.get("http://localhost:8021/voice/devices")
                             if response.status_code == 200:
                                 data = response.json()
                                 input_devices = [d for d in data.get("devices", []) if d["is_input"]]

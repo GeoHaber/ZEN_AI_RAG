@@ -322,9 +322,9 @@ class UIActions(_UIActionsBase):
         model_info = {"id": "Unknown", "name": "System Default"}
         try:
             llm_url = (
-                self.config.get("LLM_API_URL", "http://127.0.0.1:8001")
+                self.config.get("LLM_API_URL", "http://127.0.0.1:8021")
                 if isinstance(self.config, dict)
-                else getattr(self.config, "LLM_API_URL", "http://127.0.0.1:8001")
+                else getattr(self.config, "LLM_API_URL", "http://127.0.0.1:8021")
             )
             response = await asyncio.to_thread(requests.get, f"{llm_url}/v1/models", timeout=10)
             if response.status_code == 200:
@@ -444,9 +444,9 @@ class UIActions(_UIActionsBase):
             # LLM Check
             try:
                 llm_url = (
-                    self.config.get("LLM_API_URL", "http://127.0.0.1:8001")
+                    self.config.get("LLM_API_URL", "http://127.0.0.1:8021")
                     if isinstance(self.config, dict)
-                    else getattr(self.config, "LLM_API_URL", "http://127.0.0.1:8001")
+                    else getattr(self.config, "LLM_API_URL", "http://127.0.0.1:8021")
                 )
                 response = await asyncio.to_thread(requests.get, f"{llm_url}/v1/models", timeout=3)
                 if response.status_code == 200:

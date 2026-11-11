@@ -17,46 +17,63 @@ from unittest.mock import patch, MagicMock
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import start_llm
 from utils import is_port_active
 
 
 class TestZombieCleanup:
     """Tests for identifying and resolving zombie/orphan processes."""
 
-    def test_kill_process_by_port_works(self):
-        """TDD: Verify we can kill a process given only its port."""
-        # 1. Start a separate dummy listener on a high port
-        test_port = 9999
-        # Small python script that just listens on a port
+    @staticmethod
+    def _listener():
+        """A real dummy listener on a free port; returns (proc, port)."""
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        # accept-and-close loop: a never-accepting listen(1) backlog makes later probes time out
         script = (
-            f"import socket, time; s=socket.socket(); s.bind(('127.0.0.1', {test_port})); s.listen(1); time.sleep(10)"
+            f"import socket; s=socket.socket(); s.bind(('127.0.0.1', {port})); s.listen(8)\n"
+            "while True:\n    c, _ = s.accept(); c.close()"
         )
-        proc = subprocess.Popen([sys.executable, "-c", script], shell=False)
+        proc = subprocess.Popen([sys.executable, "-c", script], stderr=subprocess.PIPE, shell=False)
+        deadline = time.time() + 10
+        while not is_port_active(port) and time.time() < deadline and proc.poll() is None:
+            time.sleep(0.1)
+        assert is_port_active(port) is True, (proc.poll(), proc.stderr.read()[:500] if proc.poll() is not None else "")
+        return proc, port
 
-        # Wait for port to activate
-        time.sleep(1)
-        assert is_port_active(test_port) is True
+    def test_kill_process_by_port_kills_only_registered_listener(self, tmp_path, monkeypatch):
+        """kill_process_by_port stops a listener we registered and leaves an unregistered one alone."""
+        from utils import ProcessManager, kill_process_by_port
 
-        # 2. Call the cleanup utility
-        from utils import kill_process_by_port
-
-        kill_process_by_port(test_port)
-
-        # Give OS a moment to release
-        time.sleep(1)
-
-        # 3. Verify port is now free
-        assert is_port_active(test_port) is False
-
-        # Cleanup (if still alive)
+        monkeypatch.setattr(ProcessManager, "_OWNED_PIDS_FILE", tmp_path / ".zenai_owned_pids.json")
+        ours, our_port = self._listener()
+        theirs, their_port = self._listener()
         try:
-            proc.kill()
-        except Exception:
-            pass
+            ProcessManager.register_owned_pid(ours.pid, port=our_port)
+
+            assert kill_process_by_port(their_port) == []
+            # the listener may be the venv launcher's child interpreter, not ours.pid itself
+            ours_tree = {ours.pid} | {c.pid for c in psutil.Process(ours.pid).children(recursive=True)}
+            killed = kill_process_by_port(our_port)
+            assert killed and set(killed) <= ours_tree, (killed, ours_tree)
+
+            deadline = time.time() + 10
+            while is_port_active(our_port) and time.time() < deadline:
+                time.sleep(0.1)
+            assert is_port_active(our_port) is False
+            assert theirs.poll() is None, "an unregistered listener was killed"
+            assert is_port_active(their_port) is True
+        finally:
+            for p in (ours, theirs):
+                try:
+                    p.kill()
+                except Exception:
+                    pass
 
     def test_start_server_cleanup_logic(self):
         """TDD: Verify start_server() cleans up port BEFORE launching."""
+        import start_llm  # import-time bootstrap (pip check); keep it out of module collection
+
         # This tests the 'Fix' we intend to implement
         with (
             patch("start_llm.kill_process_by_port") as mock_kill_port,
