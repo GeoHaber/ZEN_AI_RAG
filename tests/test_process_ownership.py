@@ -247,12 +247,13 @@ def test_no_shipped_default_points_at_market_ai_port():
                  "node_modules", "tests"}
     live_tests = ["test_chat_ui.py", "test_engine_control.py", "test_llm_lifecycle.py", "stress_test_random_swarm.py"]
     paths = [TESTS / n for n in live_tests]
-    for path in ROOT.rglob("*"):
-        if path.suffix not in {".py", ".json", ".toml", ".ini", ".bat", ".ps1", ".sh"} or not path.is_file():
-            continue
-        rel = path.relative_to(ROOT)
-        if not (set(rel.parts) & skip_dirs or rel.name.startswith(("scan_", "xray", "_xray"))):
-            paths.append(path)
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in skip_dirs and not d.startswith(".")]
+        for name in filenames:
+            if Path(name).suffix in {".py", ".json", ".toml", ".ini", ".bat", ".ps1", ".sh"} and not name.startswith(
+                ("scan_", "xray", "_xray")
+            ):
+                paths.append(Path(dirpath) / name)
     offenders = []
     for path in paths:
         for n, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):

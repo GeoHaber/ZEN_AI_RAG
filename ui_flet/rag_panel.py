@@ -216,8 +216,13 @@ async def _handle_folder_scan(page, state, progress, folder_field, limit_field, 
         logger.error("Folder scan failed: %s", exc)
 
 
-def ___handle_email_scan_part2_part2():
-    """Continue __handle_email_scan_part2 logic."""
+async def _handle_email_scan(page, state, progress, fields, on_done):
+    """Execute email scan (IMAP or local) → index → notify."""
+    mode = fields.get("mode", "imap")
+    progress["bar"].visible = True
+    progress["bar"].value = 0
+    progress["label"].value = "📧 Starting email scan…"
+    page.update()
 
     def pcb(done, total):
         """Report email-scan progress to the UI."""
@@ -287,22 +292,6 @@ def ___handle_email_scan_part2_part2():
         progress["label"].color = TH.error_c
         page.update()
         logger.error("Email scan failed: %s", exc)
-
-
-def __handle_email_scan_part2(mode):
-    """Continue _handle_email_scan logic."""
-    progress["label"].value = "📧 Starting email scan…"
-    page.update()
-
-    ___handle_email_scan_part2_part2()
-
-
-async def _handle_email_scan(page, state, progress, fields, on_done):
-    """Execute email scan (IMAP or local) → index → notify."""
-    mode = fields.get("mode", "imap")
-    progress["bar"].visible = True
-    progress["bar"].value = 0
-    __handle_email_scan_part2(mode)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -429,8 +418,50 @@ def _build_folder_tab(page, state, progress, on_done):
     )
 
 
-def ____build_email_tab_part2_part2_part2(email_color):
-    """Continue ___build_email_tab_part2_part2 logic."""
+def _build_email_tab(page, state, progress, on_done):
+    """Email scan card — IMAP + local modes."""
+    # IMAP fields
+    srv_f = themed_text_field("IMAP Server", "imap.gmail.com", ft.Icons.DNS_OUTLINED, expand=True)
+    addr_f = themed_text_field("Email Address", "user@example.com", ft.Icons.EMAIL_OUTLINED, expand=True)
+    pw_f = ft.TextField(
+        label="Password",
+        hint_text="App password",
+        prefix_icon=ft.Icons.LOCK_OUTLINE,
+        password=True,
+        can_reveal_password=True,
+        border_color=TH.border,
+        color=TH.text,
+        focused_border_color=TH.accent,
+        expand=True,
+    )
+    fld_f = ft.TextField(label="Folder", value="INBOX", width=140, border_color=TH.border, color=TH.text)
+    me_f = num_field("Max Emails", "100")
+    db_f = num_field("Days Back", "30")
+
+    # Local email fields
+    path_f = themed_text_field("Email File Path", "C:\\emails", ft.Icons.FOLDER_SPECIAL_OUTLINED, expand=True)
+    local_limit_f = num_field("Max Emails", "500")
+
+    imap_fields = {
+        "mode": "imap",
+        "server": srv_f,
+        "email": addr_f,
+        "password": pw_f,
+        "folder": fld_f,
+        "limit": me_f,
+        "days": db_f,
+    }
+    local_fields = {
+        "mode": "local",
+        "path": path_f,
+        "limit": local_limit_f,
+    }
+
+    email_color = "#e91e63"
+
+    def on_imap_scan(e):
+        """Start the IMAP email-scan workflow."""
+        page.run_task(_handle_email_scan, page, state, progress, imap_fields, on_done)
 
     def on_local_scan(e):
         """Start the local email-scan workflow."""
@@ -497,64 +528,6 @@ def ____build_email_tab_part2_part2_part2(email_color):
         scroll=ft.ScrollMode.AUTO,
         expand=True,
     )
-
-
-def ___build_email_tab_part2_part2(imap_fields, local_fields, local_limit_f):
-    """Continue __build_email_tab_part2 logic."""
-    email_color = "#e91e63"
-
-    def on_imap_scan(e):
-        """Start the IMAP email-scan workflow."""
-        page.run_task(_handle_email_scan, page, state, progress, imap_fields, on_done)
-
-    return ____build_email_tab_part2_part2_part2(email_color)
-
-
-def __build_email_tab_part2(addr_f, db_f, fld_f, me_f, path_f, pw_f, srv_f):
-    """Continue _build_email_tab logic."""
-    local_limit_f = num_field("Max Emails", "500")
-
-    imap_fields = {
-        "mode": "imap",
-        "server": srv_f,
-        "email": addr_f,
-        "password": pw_f,
-        "folder": fld_f,
-        "limit": me_f,
-        "days": db_f,
-    }
-    local_fields = {
-        "mode": "local",
-        "path": path_f,
-        "limit": local_limit_f,
-    }
-
-    return ___build_email_tab_part2_part2(imap_fields, local_fields, local_limit_f)
-
-
-def _build_email_tab(page, state, progress, on_done):
-    """Email scan card — IMAP + local modes."""
-    # IMAP fields
-    srv_f = themed_text_field("IMAP Server", "imap.gmail.com", ft.Icons.DNS_OUTLINED, expand=True)
-    addr_f = themed_text_field("Email Address", "user@example.com", ft.Icons.EMAIL_OUTLINED, expand=True)
-    pw_f = ft.TextField(
-        label="Password",
-        hint_text="App password",
-        prefix_icon=ft.Icons.LOCK_OUTLINE,
-        password=True,
-        can_reveal_password=True,
-        border_color=TH.border,
-        color=TH.text,
-        focused_border_color=TH.accent,
-        expand=True,
-    )
-    fld_f = ft.TextField(label="Folder", value="INBOX", width=140, border_color=TH.border, color=TH.text)
-    me_f = num_field("Max Emails", "100")
-    db_f = num_field("Days Back", "30")
-
-    # Local email fields
-    path_f = themed_text_field("Email File Path", "C:\\emails", ft.Icons.FOLDER_SPECIAL_OUTLINED, expand=True)
-    return __build_email_tab_part2(addr_f, db_f, fld_f, me_f, path_f, pw_f, srv_f)
 
 
 def build_source_config_panel(

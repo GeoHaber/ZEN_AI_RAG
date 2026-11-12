@@ -9,7 +9,6 @@ Tests against actual sites:
 - Bloomberg (financial news)
 - Wikipedia (open access)
 """
-
 import asyncio
 import json
 from pathlib import Path
@@ -18,7 +17,6 @@ from datetime import datetime
 try:
     from zena_mode.scraper import WebsiteScraper
     from zena_mode.web_scanner import WebCrawlScanner
-
     MODULES_AVAILABLE = True
 except ImportError:
     MODULES_AVAILABLE = False
@@ -33,61 +31,6 @@ class RealWorldTester:
         self.results = []
         self.timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-
-def _test_site_part1_part2_part4(self):
-    """Test site part1 part2 part 4."""
-
-    scan_matches_expected = result.get("scan", {}).get("can_crawl") == expected_crawlable
-
-    if scan_matches_expected:
-        print(f"   ✅ Scanner prediction CORRECT")
-        result["evaluation"] = "correct"
-    else:
-        print(f"   ⚠️  Scanner prediction UNEXPECTED")
-        result["evaluation"] = "unexpected"
-
-    # User guidance
-    print(f"\n💡 User Guidance")
-    print("-" * 40)
-
-    if not result.get("scan", {}).get("can_crawl", True):
-        reason = result.get("scan", {}).get("reason", "")
-        protection = result.get("scan", {}).get("bot_protection")
-
-        if "robots.txt" in reason:
-            print("   📋 This site blocks automated access via robots.txt")
-            print("   💡 Recommendation: Use manual copy-paste or API access")
-        elif protection == "Cloudflare":
-            print("   🛡️  Cloudflare protection detected")
-            print("   💡 Recommendation: Use browser automation (Playwright/Selenium)")
-        elif protection and "LinkedIn" in protection:
-            print("   🛡️  LinkedIn high-precision filtering")
-            print("   💡 Recommendation: Use LinkedIn API or export data manually")
-        elif "403" in reason or "Forbidden" in reason:
-            print("   🚫 Site returns 403 Forbidden")
-            print("   💡 Recommendation: Check if login is required or use alternative source")
-        elif "429" in reason or "Rate" in reason:
-            print("   ⏱️  Rate limit detected")
-            print("   💡 Recommendation: Try again later or slow down requests")
-        else:
-            print(f"   ⚠️  Blocked: {reason}")
-            print("   💡 Recommendation: Manual content extraction or authenticated access")
-
-    elif result.get("scrape", {}).get("success"):
-        print("   ✅ Site successfully scraped!")
-        print("   💡 Content indexed and ready for RAG queries")
-    else:
-        print("   ⚠️  Scraping encountered issues")
-        if result.get("scrape", {}).get("warning"):
-            print(f"   Warning: {result['scrape']['warning']}")
-
-    self.results.append(result)
-    return result
-
-
-def _test_site_part1_part2(self, url):
-    """Test site part1 part 2."""
-
     async def test_site(self, url: str, expected_crawlable: bool, category: str):
         """
         Test a single site and document results.
@@ -97,16 +40,17 @@ def _test_site_part1_part2(self, url):
             expected_crawlable: Whether we expect to be able to scrape
             category: Site category (social, financial, government, etc.)
         """
-        print(f"\n{'=' * 80}")
+        print(f"\n{'='*80}")
         print(f"🔍 TESTING: {url}")
         print(f"   Category: {category}")
         print(f"   Expected: {'✅ Crawlable' if expected_crawlable else '🛑 Blocked'}")
-        print(f"{'=' * 80}\n")
+        print(f"{'='*80}\n")
+
         result = {
             "url": url,
             "category": category,
             "expected_crawlable": expected_crawlable,
-            "timestamp": self.timestamp,
+            "timestamp": self.timestamp
         }
 
         # Phase 1: Pre-flight scan
@@ -123,7 +67,7 @@ def _test_site_part1_part2(self, url):
                 "bot_protection": scan_report.bot_protection,
                 "requires_js": scan_report.requires_js,
                 "delay_suggestion": scan_report.delay_suggestion,
-                "metadata": scan_report.metadata,
+                "metadata": scan_report.metadata
             }
 
             print(f"   Can Crawl: {'✅ YES' if scan_report.can_crawl else '🛑 NO'}")
@@ -132,7 +76,6 @@ def _test_site_part1_part2(self, url):
                 print(f"   🛡️  Protection: {scan_report.bot_protection}")
             if scan_report.requires_js:
                 print(f"   ⚡ Requires JavaScript")
-                pass
             if scan_report.metadata:
                 print(f"   📋 Metadata: {scan_report.metadata}")
 
@@ -144,21 +87,113 @@ def _test_site_part1_part2(self, url):
         # Phase 2: Actual scraping attempt (only if scan passed or we want to test anyway)
         print(f"\n📝 Phase 2: Scraping Attempt")
         print("-" * 40)
-        _test_site_part1(self, url)
 
-    _test_site_part1_part2_part4(self)
+        if scan_report and not scan_report.can_crawl:
+            print(f"   ⏭️  SKIPPED - Pre-flight scan blocked")
+            result["scrape"] = {"skipped": True, "reason": "pre-flight_blocked"}
+        else:
+            scraper = WebsiteScraper(url)
+            try:
+                scrape_result = scraper.scrape(max_pages=3)  # Just 3 pages for testing
 
+                result["scrape"] = {
+                    "success": scrape_result["success"],
+                    "documents_count": len(scrape_result.get("documents", [])),
+                    "stats": scrape_result.get("stats", {}),
+                    "error": scrape_result.get("error"),
+                    "warning": scrape_result.get("warning"),
+                    "failed_urls_count": len(scrape_result.get("failed_urls", []))
+                }
 
-def _test_site_part1_part3(self):
-    """Test site part1 part 3."""
+                if scrape_result["success"]:
+                    stats = scrape_result["stats"]
+                    print(f"   ✅ SUCCESS")
+                    print(f"   📄 Pages Saved: {stats['total_saved']}/{stats['total_visited']}")
+                    print(f"   ⏱️  Total Time: {stats['total_time']:.2f}s")
+                    print(f"   ⚡ Avg/Page: {stats['avg_time_per_page']:.2f}s")
+
+                    if scrape_result.get("warning"):
+                        print(f"   ⚠️  Warning: {scrape_result['warning']}")
+
+                    # Show sample content
+                    if scrape_result["documents"]:
+                        first_doc = scrape_result["documents"][0]
+                        content_preview = first_doc["content"][:200]
+                        print(f"\n   📄 Sample Content:")
+                        print(f"      Title: {first_doc.get('title', 'N/A')}")
+                        print(f"      Preview: {content_preview}...")
+                else:
+                    print(f"   ❌ FAILED")
+                    print(f"   Reason: {scrape_result.get('error', 'Unknown')}")
+                    if scrape_result.get("protection"):
+                        print(f"   🛡️  Protection: {scrape_result['protection']}")
+
+            except Exception as e:
+                print(f"   ❌ Scraping exception: {e}")
+                result["scrape"] = {"error": str(e)}
+
+        # Evaluation
+        print(f"\n📊 Evaluation")
+        print("-" * 40)
+
+        scan_matches_expected = (
+            result.get("scan", {}).get("can_crawl") == expected_crawlable
+        )
+
+        if scan_matches_expected:
+            print(f"   ✅ Scanner prediction CORRECT")
+            result["evaluation"] = "correct"
+        else:
+            print(f"   ⚠️  Scanner prediction UNEXPECTED")
+            result["evaluation"] = "unexpected"
+
+        # User guidance
+        print(f"\n💡 User Guidance")
+        print("-" * 40)
+
+        if not result.get("scan", {}).get("can_crawl", True):
+            reason = result.get("scan", {}).get("reason", "")
+            protection = result.get("scan", {}).get("bot_protection")
+
+            if "robots.txt" in reason:
+                print("   📋 This site blocks automated access via robots.txt")
+                print("   💡 Recommendation: Use manual copy-paste or API access")
+            elif protection == "Cloudflare":
+                print("   🛡️  Cloudflare protection detected")
+                print("   💡 Recommendation: Use browser automation (Playwright/Selenium)")
+            elif protection and "LinkedIn" in protection:
+                print("   🛡️  LinkedIn high-precision filtering")
+                print("   💡 Recommendation: Use LinkedIn API or export data manually")
+            elif "403" in reason or "Forbidden" in reason:
+                print("   🚫 Site returns 403 Forbidden")
+                print("   💡 Recommendation: Check if login is required or use alternative source")
+            elif "429" in reason or "Rate" in reason:
+                print("   ⏱️  Rate limit detected")
+                print("   💡 Recommendation: Try again later or slow down requests")
+            else:
+                print(f"   ⚠️  Blocked: {reason}")
+                print("   💡 Recommendation: Manual content extraction or authenticated access")
+
+        elif result.get("scrape", {}).get("success"):
+            print("   ✅ Site successfully scraped!")
+            print("   💡 Content indexed and ready for RAG queries")
+        else:
+            print("   ⚠️  Scraping encountered issues")
+            if result.get("scrape", {}).get("warning"):
+                print(f"   Warning: {result['scrape']['warning']}")
+
+        self.results.append(result)
+        return result
 
     def generate_report(self):
         """Generate comprehensive test report."""
-        print(f"\n\n{'=' * 80}")
+        print(f"\n\n{'='*80}")
         print(f"📊 COMPREHENSIVE TEST REPORT")
-        print(f"{'=' * 80}\n")
+        print(f"{'='*80}\n")
+
         print(f"🕒 Test Run: {self.timestamp}")
         print(f"📈 Total Sites Tested: {len(self.results)}\n")
+
         # Summary by category
         categories = {}
         for r in self.results:
@@ -178,7 +213,7 @@ def _test_site_part1_part3(self):
             print(f"      Total: {stats['total']}")
             print(f"      ✅ Crawlable: {stats['crawlable']}")
             print(f"      🛑 Blocked: {stats['blocked']}")
-            pass
+
         # Individual site results
         print(f"\n📋 Individual Site Results:")
         print("-" * 80)
@@ -192,81 +227,29 @@ def _test_site_part1_part3(self):
             print(f"   Expected: {'✅ Crawlable' if r['expected_crawlable'] else '🛑 Blocked'}")
             print(f"   Actual: {'✅ Crawlable' if can_crawl else '🛑 Blocked'}")
             print(f"   Result: {status}")
+
             if r.get("scan", {}).get("bot_protection"):
                 print(f"   Protection: {r['scan']['bot_protection']}")
-                pass
+
             if r.get("scrape", {}).get("success"):
-                docs = r["scrape"]["documents_count"]
+                docs = r['scrape']['documents_count']
                 print(f"   Scraped: {docs} pages")
+
         # Save to JSON
         report_file = Path("test_results_real_world.json")
         with open(report_file, "w") as f:
-            json.dump(
-                {
-                    "timestamp": self.timestamp,
-                    "summary": {"total_tested": len(self.results), "by_category": categories},
-                    "results": self.results,
+            json.dump({
+                "timestamp": self.timestamp,
+                "summary": {
+                    "total_tested": len(self.results),
+                    "by_category": categories
                 },
-                f,
-                indent=2,
-            )
+                "results": self.results
+            }, f, indent=2)
 
         print(f"\n💾 Full results saved to: {report_file}")
 
         return self.results
-
-
-def _test_site_part1(self, url):
-    """Test site part 1."""
-
-    if scan_report and not scan_report.can_crawl:
-        print(f"   ⏭️  SKIPPED - Pre-flight scan blocked")
-        result["scrape"] = {"skipped": True, "reason": "pre-flight_blocked"}
-    else:
-        scraper = WebsiteScraper(url)
-        try:
-            scrape_result = scraper.scrape(max_pages=3)  # Just 3 pages for testing
-
-            result["scrape"] = {
-                "success": scrape_result["success"],
-                "documents_count": len(scrape_result.get("documents", [])),
-                "stats": scrape_result.get("stats", {}),
-                "error": scrape_result.get("error"),
-                "warning": scrape_result.get("warning"),
-                "failed_urls_count": len(scrape_result.get("failed_urls", [])),
-            }
-
-            if scrape_result["success"]:
-                stats = scrape_result["stats"]
-                print(f"   ✅ SUCCESS")
-                print(f"   📄 Pages Saved: {stats['total_saved']}/{stats['total_visited']}")
-                print(f"   ⏱️  Total Time: {stats['total_time']:.2f}s")
-                print(f"   ⚡ Avg/Page: {stats['avg_time_per_page']:.2f}s")
-                if scrape_result.get("warning"):
-                    print(f"   ⚠️  Warning: {scrape_result['warning']}")
-
-                # Show sample content
-                if scrape_result["documents"]:
-                    first_doc = scrape_result["documents"][0]
-                    content_preview = first_doc["content"][:200]
-                    print(f"\n   📄 Sample Content:")
-                    print(f"      Title: {first_doc.get('title', 'N/A')}")
-                    print(f"      Preview: {content_preview}...")
-            else:
-                print(f"   ❌ FAILED")
-                print(f"   Reason: {scrape_result.get('error', 'Unknown')}")
-                if scrape_result.get("protection"):
-                    print(f"   🛡️  Protection: {scrape_result['protection']}")
-                    pass
-        except Exception as e:
-            print(f"   ❌ Scraping exception: {e}")
-            result["scrape"] = {"error": str(e)}
-
-    # Evaluation
-    print(f"\n📊 Evaluation")
-    print("-" * 40)
-    _test_site_part1_part2(self, url)
-    _test_site_part1_part3(self)
 
 
 async def main():
@@ -278,14 +261,18 @@ async def main():
         # Social Media (HIGH PROTECTION)
         ("https://www.linkedin.com/in/williamhgates/", False, "Social Media - LinkedIn"),
         ("https://www.facebook.com/zuck", False, "Social Media - Facebook"),
+
         # Government / SEC (SHOULD ALLOW)
         ("https://www.sec.gov/edgar/searchedgar/companysearch", True, "Government - SEC EDGAR"),
         ("https://www.sec.gov/news/pressreleases", True, "Government - SEC News"),
+
         # Financial Advice (MAY ALLOW)
         ("https://www.investopedia.com/terms/s/stock.asp", True, "Financial - Investopedia"),
         ("https://www.investopedia.com/financial-advisor-4427709", True, "Financial - Investopedia Advisor"),
+
         # Financial News (MIXED)
         ("https://www.bloomberg.com/markets", False, "Financial News - Bloomberg"),  # Paywall expected
+
         # Open Access (SHOULD ALLOW)
         ("https://en.wikipedia.org/wiki/Stock_market", True, "Reference - Wikipedia"),
     ]
@@ -296,10 +283,9 @@ async def main():
         except KeyboardInterrupt:
             print("\n\n⚠️  Test interrupted by user")
             break
-        except Exception:
+        except Exception as e:
             print(f"\n❌ Test failed with exception: {e}")
             import traceback
-
             traceback.print_exc()
 
     # Generate final report

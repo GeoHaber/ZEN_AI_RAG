@@ -30,7 +30,7 @@ class TestSwarmArbitrator:
 
         # Patch config object instead of module-level variable
         with patch("zena_mode.arbitrage.config") as mock_config:
-            mock_config.swarm_enabled = True
+            mock_config.SWARM_ENABLED = True
             mock_config.swarm_size = 3
             mock_config.llm_port = 8001
             mock_config.host = "127.0.0.1"
@@ -45,10 +45,10 @@ class TestSwarmArbitrator:
 
     @pytest.mark.asyncio
     async def test_discover_swarm_disabled(self):
-        """Test discover_swarm respects config.swarm_enabled=False."""
+        """Test discover_swarm respects config.SWARM_ENABLED=False."""
         # Patch config object instead of module-level variable
         with patch("zena_mode.arbitrage.config") as mock_config:
-            mock_config.swarm_enabled = False
+            mock_config.SWARM_ENABLED = False
             mock_config.llm_port = 8001
             mock_config.host = "127.0.0.1"
 

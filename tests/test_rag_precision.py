@@ -12,6 +12,14 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from zena_mode.rag_pipeline import LocalRAG
 from zena_mode.arbitrage import SwarmArbitrator
 
+# patch.dict(sys.modules) evicts modules first imported inside the patch when it stops.
+# Native modules cannot be imported twice per process, so load them before any setUp.
+for _native in ("torch", "cv2"):
+    try:
+        __import__(_native)
+    except Exception:  # silent-ok: optional native dependency
+        pass
+
 
 class TestRAGPrecision(unittest.TestCase):
     """TestRAGPrecision class."""
@@ -102,21 +110,6 @@ class TestRAGPrecision(unittest.TestCase):
         self.assertEqual(reranked[2]["text"], "The capital of Texas is Austin.")
         self.assertTrue(reranked[0]["rerank_score"] > reranked[1]["rerank_score"])
 
-
-def _test_hallucination_verification_mixed_part1(self):
-    """Test hallucination verification mixed part 1."""
-
-    # Response has 2 distinct sentences
-    response = "Apples are red. Bananas are purple."
-
-    result = self.arbitrator.verify_hallucination(response, context_chunks)
-
-    print(f"DEBUG RESULT: {result}", file=sys.stderr, flush=True)
-    # Should be 0.5 because "Apples are red" is supported, "Bananas are purple" is not
-    self.assertAlmostEqual(result["score"], 0.5)
-    self.assertEqual(len(result["unsupported"]), 1)
-    self.assertIn("purple", result["unsupported"][0])
-
     def test_hallucination_verification_mixed(self):
         """
         Test verification with a mixed response (partially supported).
@@ -168,7 +161,18 @@ def _test_hallucination_verification_mixed_part1(self):
 
         mock_nli.predict.side_effect = nli_side_effect
 
-        _test_hallucination_verification_mixed_part1(self)
+        context_chunks = ["Apples are red.", "Bananas are yellow."]
+
+        # Response has 2 distinct sentences
+        response = "Apples are red. Bananas are purple."
+
+        result = self.arbitrator.verify_hallucination(response, context_chunks)
+
+        print(f"DEBUG RESULT: {result}", file=sys.stderr, flush=True)
+        # Should be 0.5 because "Apples are red" is supported, "Bananas are purple" is not
+        self.assertAlmostEqual(result["score"], 0.5)
+        self.assertEqual(len(result["unsupported"]), 1)
+        self.assertIn("purple", result["unsupported"][0])
 
     def test_hallucination_verification_perfect(self):
         """
