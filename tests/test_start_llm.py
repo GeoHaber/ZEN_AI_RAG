@@ -320,7 +320,7 @@ class TestConfiguration:
 class TestProcessUtilities:
     """Test process management utilities."""
 
-    @patch("zena_mode.server.kill_process_tree")
+    @patch("zena_mode.server.ProcessManager.kill_tree")
     def test_scale_swarm_decreases_expert_count(self, mock_kill):
         """Test scale_swarm() removes expert processes when scaling down."""
         # Setup 5 running experts

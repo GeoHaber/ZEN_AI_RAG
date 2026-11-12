@@ -5,7 +5,7 @@ Monitors system RAM and determines model loading strategies to prevent crashes.
 """
 
 import logging
-from typing import Dict, Literal, Optional
+from typing import Dict, List, Literal, Optional
 import threading
 
 # from typing import List, Optional

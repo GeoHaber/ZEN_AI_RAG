@@ -81,7 +81,7 @@ class TestCoverageBoost:
             assert kwargs["env"]["LLM_THREADS"] == "4"
 
     @patch("zena_mode.server.launch_expert_process")
-    @patch("zena_mode.server.kill_process_tree")
+    @patch("zena_mode.server.ProcessManager.kill_tree")
     def test_scale_swarm_integration(self, mock_kill, mock_launch):
         """Test scaling logic handles increase and decrease."""
         server.EXPERT_PROCESSES.clear()

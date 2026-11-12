@@ -10,6 +10,7 @@ import os
 import sys
 import json
 import time
+import contextlib
 import threading
 import socket
 import logging
@@ -209,9 +210,19 @@ class ProcessManager:
 
     @staticmethod
     def kill_tree(pid: int):
-        """Safely terminates a process and all its children."""
+        """Terminate a process we started (our child, or recorded in the registry) and its children."""
         try:
             if not psutil or not psutil.pid_exists(pid):
+                return
+            ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
+            try:
+                me = psutil.Process(os.getpid())
+                my_ct = me.create_time()
+                ours |= {c.pid for c in me.children(recursive=True) if c.create_time() >= my_ct}
+            except (psutil.Error, OSError):
+                pass
+            if pid not in ours:
+                logger.warning("[ProcessManager] kill_tree refused PID %s: not started by this process", pid)
                 return
             parent = psutil.Process(pid)
             for child in parent.children(recursive=True):
@@ -259,6 +270,13 @@ class ProcessManager:
     _REGISTRY_LOCK = threading.RLock()
 
     @staticmethod
+    @contextlib.contextmanager
+    def _locked():
+        """Thread lock plus a file lock shared with every ZEN_AI_RAG process (server, experts, UI)."""
+        with ProcessManager._REGISTRY_LOCK, process_ownership.registry_lock(ProcessManager._OWNED_PIDS_FILE):
+            yield
+
+    @staticmethod
     def _load_owned_pids() -> Dict[str, Dict]:
         """Load the registry of child PIDs spawned by this ZEN_AI_RAG app."""
         try:
@@ -286,6 +304,17 @@ class ProcessManager:
                 pass
 
     @staticmethod
+    def _update_registry(mutate) -> None:
+        """Locked load -> mutate(entries) -> save. A busy lock skips the write (fails closed)."""
+        try:
+            with ProcessManager._locked():
+                entries = ProcessManager._load_owned_pids()
+                mutate(entries)
+                ProcessManager._save_owned_pids(entries)
+        except TimeoutError as exc:
+            logger.warning("[ProcessManager] owned-PID registry not updated: %s", exc)
+
+    @staticmethod
     def register_owned_pid(pid: int, name: str = "", port: int = None) -> None:
         """Record a child PID started by ZEN_AI_RAG so only our own stale processes are ever pruned."""
         if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
@@ -299,32 +328,27 @@ class ProcessManager:
                 proc_name_actual = proc_name_actual or p.name()
             except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
                 return
-        with ProcessManager._REGISTRY_LOCK:
-            entries = ProcessManager._load_owned_pids()
-            entries[str(pid)] = {
-                "name": proc_name_actual,
-                "port": port,
-                "create_time": create_time,
-            }
-            ProcessManager._save_owned_pids(entries)
+        record = {"name": proc_name_actual, "port": port, "create_time": create_time}
+        ProcessManager._update_registry(lambda entries: entries.__setitem__(str(pid), record))
 
     @staticmethod
     def unregister_owned_pid(pid: int) -> None:
         """Remove a child PID from the owned-process registry after shutdown."""
         if not pid:
             return
-        with ProcessManager._REGISTRY_LOCK:
-            entries = ProcessManager._load_owned_pids()
-            if entries.pop(str(pid), None) is not None:
-                ProcessManager._save_owned_pids(entries)
+        ProcessManager._update_registry(lambda entries: entries.pop(str(pid), None))
 
     @staticmethod
     def prune_owned(ports: List[int] = None) -> List[int]:
         """Terminate ONLY stale processes previously spawned and recorded by ZEN_AI_RAG."""
         if not psutil:
             return []
-        with ProcessManager._REGISTRY_LOCK:
-            entries = ProcessManager._load_owned_pids()
+        try:
+            with ProcessManager._locked():
+                entries = ProcessManager._load_owned_pids()
+        except TimeoutError as exc:
+            logger.warning("[ProcessManager] prune skipped, registry busy: %s", exc)
+            return []
         if not entries:
             return []
 
@@ -355,10 +379,11 @@ class ProcessManager:
                 continue  # dead, or PID reused by an unrelated process: drop the entry, touch nothing
             try:
                 p = psutil.Process(pid)
-                # its descendants are ours too (a venv python.exe launcher's real interpreter holds the socket)
-                for child in p.children(recursive=True):
+                # its descendants are ours too (a venv python.exe launcher's real interpreter holds the
+                # socket); owned_pids applies the same age check, so a recycled-PID adoptee is spared
+                for child_pid in process_ownership.owned_pids({pid_str: info}) - {pid}:
                     try:
-                        child.terminate()
+                        psutil.Process(child_pid).terminate()
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
                 p.terminate()
@@ -373,12 +398,13 @@ class ProcessManager:
 
         dropped = set(entries) - set(remaining)
         if dropped:
-            with ProcessManager._REGISTRY_LOCK:
-                latest = ProcessManager._load_owned_pids()
+
+            def _drop(latest):
                 for pid_str in dropped:
                     if latest.get(pid_str) == entries[pid_str]:
                         latest.pop(pid_str, None)
-                ProcessManager._save_owned_pids(latest)
+
+            ProcessManager._update_registry(_drop)
         return killed
 
 

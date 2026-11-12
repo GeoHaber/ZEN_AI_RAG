@@ -29,8 +29,47 @@ logger = logging.getLogger(__name__)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-def ___chat_bubble_part2_part2(align, bubble_bg, controls):
-    """Continue __chat_bubble_part2 logic."""
+def _chat_bubble(msg: dict) -> ft.Container:
+    """Render a single chat message bubble (user, assistant, or system)."""
+    role = msg.get("role", "user")
+    content = msg.get("content", "")
+    sources = msg.get("sources", [])
+
+    if role == "user":
+        icon, name = "👤", "You"
+        bubble_bg = TH.user_bubble
+        name_color = TH.accent
+        align = ft.MainAxisAlignment.END
+    elif role == "system":
+        icon, name = "ℹ️", "System"
+        bubble_bg = TH.chip
+        name_color = TH.muted
+        align = ft.MainAxisAlignment.CENTER
+    else:
+        icon, name = "🤖", "Zena"
+        bubble_bg = TH.ai_bubble
+        name_color = TH.accent2
+        align = ft.MainAxisAlignment.START
+
+    controls: list[ft.Control] = [
+        ft.Text(
+            f"{icon} {name}",
+            size=11,
+            weight=ft.FontWeight.BOLD,
+            color=name_color,
+        ),
+        ft.Markdown(
+            content,
+            selectable=True,
+            extension_set=ft.MarkdownExtensionSet.GITHUB_FLAVORED,
+            code_theme=ft.MarkdownCodeTheme.MONOKAI if TH.is_dark() else ft.MarkdownCodeTheme.GITHUB,
+            code_style_sheet=ft.MarkdownStyleSheet(
+                code_text_style=ft.TextStyle(font_family=MONO_FONT, size=12),
+            ),
+        ),
+    ]
+
+    # Show RAG sources if present
     if sources:
         source_chips = []
         for src in sources[:5]:
@@ -78,55 +117,6 @@ def ___chat_bubble_part2_part2(align, bubble_bg, controls):
             alignment=align,
         ),
     )
-
-
-def __chat_bubble_part2(content, role, sources):
-    """Continue _chat_bubble logic."""
-    if role == "user":
-        icon, name = "👤", "You"
-        bubble_bg = TH.user_bubble
-        name_color = TH.accent
-        align = ft.MainAxisAlignment.END
-    elif role == "system":
-        icon, name = "ℹ️", "System"
-        bubble_bg = TH.chip
-        name_color = TH.muted
-        align = ft.MainAxisAlignment.CENTER
-    else:
-        icon, name = "🤖", "Zena"
-        bubble_bg = TH.ai_bubble
-        name_color = TH.accent2
-        align = ft.MainAxisAlignment.START
-
-    controls: list[ft.Control] = [
-        ft.Text(
-            f"{icon} {name}",
-            size=11,
-            weight=ft.FontWeight.BOLD,
-            color=name_color,
-        ),
-        ft.Markdown(
-            content,
-            selectable=True,
-            extension_set=ft.MarkdownExtensionSet.GITHUB_FLAVORED,
-            code_theme=ft.MarkdownCodeTheme.MONOKAI if TH.is_dark() else ft.MarkdownCodeTheme.GITHUB,
-            code_style_sheet=ft.MarkdownStyleSheet(
-                code_text_style=ft.TextStyle(font_family=MONO_FONT, size=12),
-            ),
-        ),
-    ]
-
-    # Show RAG sources if present
-    return ___chat_bubble_part2_part2(align, bubble_bg, controls)
-
-
-def _chat_bubble(msg: dict) -> ft.Container:
-    """Render a single chat message bubble (user, assistant, or system)."""
-    role = msg.get("role", "user")
-    content = msg.get("content", "")
-    sources = msg.get("sources", [])
-
-    return __chat_bubble_part2(content, role, sources)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -294,43 +284,6 @@ def _welcome_message(on_chip_click=None) -> ft.Container:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-def _build_chat_panel_part2(history, messages_list, query_field, thinking):
-    """Continue build_chat_panel logic."""
-
-    def on_clear(e):
-        """Clear the chat history and reset the conversation view."""
-        state["chat_history"].clear()
-        messages_list.controls = [_welcome_message(on_chip_click=_send_text)]
-        page.update()
-
-    # Populate message list
-    if history:
-        messages_list.controls = [_chat_bubble(m) for m in history]
-    else:
-        messages_list.controls = [_welcome_message(on_chip_click=_send_text)]
-
-    # RAG stats
-    rag_stats = ft.Text("", size=11, color=TH.muted)
-    src_name = state.get("rag_source_name", "")
-    n_sources = len(state.get("rag_sources", []))
-    if src_name:
-        rag_stats.value = f"📚 {src_name}"
-        if n_sources:
-            rag_stats.value += f" · {n_sources} chunks"
-
-    return ft.Column(
-        [
-            _chat_header(rag_stats, on_clear),
-            ft.Divider(color=TH.divider, height=10),
-            messages_list,
-            thinking,
-            _chat_input_bar(query_field, on_send, voice_fn, attach_fn),
-        ],
-        spacing=8,
-        expand=True,
-    )
-
-
 def build_chat_panel(
     page: ft.Page,
     state: dict,
@@ -389,7 +342,38 @@ def build_chat_panel(
 
     query_field.on_submit = on_send
 
-    return _build_chat_panel_part2(history, messages_list, query_field, thinking)
+    def on_clear(e):
+        """Clear the chat history and reset the conversation view."""
+        state["chat_history"].clear()
+        messages_list.controls = [_welcome_message(on_chip_click=_send_text)]
+        page.update()
+
+    # Populate message list
+    if history:
+        messages_list.controls = [_chat_bubble(m) for m in history]
+    else:
+        messages_list.controls = [_welcome_message(on_chip_click=_send_text)]
+
+    # RAG stats
+    rag_stats = ft.Text("", size=11, color=TH.muted)
+    src_name = state.get("rag_source_name", "")
+    n_sources = len(state.get("rag_sources", []))
+    if src_name:
+        rag_stats.value = f"📚 {src_name}"
+        if n_sources:
+            rag_stats.value += f" · {n_sources} chunks"
+
+    return ft.Column(
+        [
+            _chat_header(rag_stats, on_clear),
+            ft.Divider(color=TH.divider, height=10),
+            messages_list,
+            thinking,
+            _chat_input_bar(query_field, on_send, voice_fn, attach_fn),
+        ],
+        spacing=8,
+        expand=True,
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

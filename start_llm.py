@@ -8,16 +8,22 @@ import os
 
 def check_and_install_requirements(requirements_path):
     """Ensure all requirements are installed before app startup."""
+    installer = [sys.executable, "-m", "pip", "install", "-r", requirements_path]
     try:
-        # Check if pip is available
-        subprocess.run([sys.executable, "-m", "pip", "--version"], check=True, stdout=subprocess.DEVNULL, shell=False)
+        subprocess.run([sys.executable, "-m", "pip", "--version"], check=True, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, shell=False)
     except Exception:
-        print("❌ FATAL: pip not found. Please install pip.")
-        sys.exit(1)
+        import shutil
+
+        uv = shutil.which("uv")
+        if not uv:  # a uv-created venv has no pip; run with what is installed
+            print("⚠️ pip and uv not found: skipping dependency install.")
+            return
+        installer = [uv, "pip", "install", "--python", sys.executable, "-r", requirements_path]
 
     print(f"🔍 Checking and installing dependencies from {requirements_path}...")
     try:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-r", requirements_path], check=True, shell=False)
+        subprocess.run(installer, check=True, shell=False)
         print("✅ Dependencies are up to date.")
     except subprocess.CalledProcessError:
         print("❌ FATAL: Failed to install dependencies from requirements.txt.")
@@ -40,16 +46,6 @@ def find_requirements_file():
     sys.exit(1)
 
 
-# Run self-check before app startup
-from zena_mode.resource_detect import HardwareProfiler
-
-profile = HardwareProfiler.get_profile()
-print(
-    f"[Hardware] Detected: {profile['type']} | RAM: {profile['ram_gb']}GB | VRAM: {profile['vram_mb']}MB | Threads: {profile['threads']}"
-)
-
-# Select requirements file or patch requirements for hardware
-requirements_path = find_requirements_file()
 
 
 # Patch requirements for GPU/CPU-specific libraries
@@ -101,8 +97,17 @@ def patch_requirements_for_hardware(req_path, hw_type):
     return patched_path
 
 
-patched_requirements = patch_requirements_for_hardware(requirements_path, profile["type"])
-check_and_install_requirements(patched_requirements)
+def bootstrap_dependencies():
+    """Profile hardware and install requirements. Runs only when start_llm.py is launched, never on import."""
+    from zena_mode.resource_detect import HardwareProfiler
+
+    profile = HardwareProfiler.get_profile()
+    print(
+        f"[Hardware] Detected: {profile['type']} | RAM: {profile['ram_gb']}GB | VRAM: {profile['vram_mb']}MB | Threads: {profile['threads']}"
+    )
+    patched_requirements = patch_requirements_for_hardware(find_requirements_file(), profile["type"])
+    check_and_install_requirements(patched_requirements)
+
 # -*- coding: utf-8 -*-
 """
 start_llm.py - ZenAI Orchestrator
@@ -175,8 +180,13 @@ config, EMOJI, safe_print, HardwareProfiler, prune_zombies, kill_process_tree, l
 
 # --- Load config from JSON and validate critical paths ---
 from config_system import load_config, validate_paths
-config = load_config()
-config = validate_paths(config)
+
+
+def load_launch_config():
+    """Load config.json and resolve paths. validate_paths may open a folder picker, so launch only."""
+    global config
+    config = validate_paths(load_config())
+    return config
 
 # --- DEBUGGING: Add File Logging (Safeguarded) ---
 try:
@@ -285,6 +295,8 @@ async def main():
 
 
 if __name__ == "__main__":
+    bootstrap_dependencies()
+    load_launch_config()
     import multiprocessing
 
     multiprocessing.freeze_support()

@@ -10,6 +10,7 @@ Voice, RAG, Chat, and System configuration sections.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import flet as ft
 
@@ -34,115 +35,149 @@ def _settings_section(title: str, icon: str, controls: list[ft.Control]) -> ft.E
     )
 
 
-def ___build_settings_dialog_part2_part2_part2(chat_section, system_section):
-    """Continue __build_settings_dialog_part2_part2 logic."""
+def build_settings_dialog(
+    page: ft.Page,
+    state: dict,
+    on_save=None,
+    on_theme_toggle=None,
+    on_language_change=None,
+) -> ft.AlertDialog:
+    """Build the 8-category settings dialog.
 
-    def on_close(e):
-        """Close the settings dialog without saving."""
-        page.close(dlg)
+    Parameters
+    ----------
+    page : ft.Page
+        The Flet page.
+    state : dict
+        Shared application state.
+    on_save : callable
+        Called when user clicks Save.
+    on_theme_toggle : callable
+        Called when dark mode is toggled.
+    on_language_change : callable
+        Called with new language code.
+    """
+    try:
+        from config_system import config
+    except ImportError:
+        config = None
 
-    def on_save_click(e):
-        """Persist widget values to state and save to disk."""
-        state["council_mode"] = council_switch.value
-        state["deep_thinking"] = deep_switch.value
-        state["quiet_cot"] = quiet_cot_switch.value
-        state["tts_enabled"] = tts_switch.value
-        state["rag_enabled"] = rag_switch.value
-        state["dark_mode"] = dark_switch.value
-        state["language"] = lang_dd.value
-        save_settings(state)
-        if on_save:
-            on_save()
-        page.close(dlg)
-
-    dlg = ft.AlertDialog(
-        modal=True,
-        title=ft.Row(
-            [
-                ft.Icon(ft.Icons.SETTINGS, color=TH.accent),
-                ft.Text("Settings", size=20, weight=ft.FontWeight.BOLD, color=TH.text),
-                ft.Container(expand=True),
-                ft.IconButton(icon=ft.Icons.CLOSE, icon_color=TH.muted, on_click=on_close),
-            ]
-        ),
-        content=ft.Container(
-            content=ft.Column(
-                [
-                    lang_section,
-                    appearance_section,
-                    model_section,
-                    external_section,
-                    voice_section,
-                    rag_section,
-                    chat_section,
-                    system_section,
-                ],
-                scroll=ft.ScrollMode.AUTO,
-                spacing=4,
-            ),
-            width=600,
-            height=500,
-        ),
-        actions=[
-            ft.TextButton("Cancel", on_click=on_close),
-            ft.Button("Save", on_click=on_save_click, bgcolor=TH.accent, color=ft.Colors.WHITE),
+    # ── 1. Language ───────────────────────────────────────────────────────
+    lang_dd = ft.Dropdown(
+        label="UI Language",
+        value="en",
+        width=200,
+        border_color=TH.border,
+        color=TH.text,
+        options=[
+            ft.dropdown.Option("en", "English"),
+            ft.dropdown.Option("ro", "Română"),
+            ft.dropdown.Option("es", "Español"),
+            ft.dropdown.Option("fr", "Français"),
+            ft.dropdown.Option("hu", "Magyar"),
+            ft.dropdown.Option("he", "עברית"),
         ],
-        actions_alignment=ft.MainAxisAlignment.END,
-        shape=ft.RoundedRectangleBorder(radius=16),
+        on_change=lambda e: on_language_change(e.control.value) if on_language_change else None,
     )
-    return dlg
+    lang_section = _settings_section(
+        "Language",
+        ft.Icons.TRANSLATE,
+        [
+            lang_dd,
+            ft.Text("Choose the interface language", size=11, color=TH.muted),
+        ],
+    )
 
+    # ── 2. Appearance ────────────────────────────────────────────────────
+    dark_switch = ft.Switch(
+        label="Dark Mode",
+        value=TH.is_dark(),
+        on_change=lambda e: on_theme_toggle() if on_theme_toggle else None,
+    )
+    appearance_section = _settings_section(
+        "Appearance",
+        ft.Icons.PALETTE_OUTLINED,
+        [
+            dark_switch,
+            ft.Text("Toggle between dark and light themes", size=11, color=TH.muted),
+        ],
+    )
 
-def __build_settings_dialog_part2_part2(chat_controls, rag_section, rag_switch, tts_switch, voice_section):
-    """Continue _build_settings_dialog_part2 logic."""
-    chat_section = _settings_section("Chat", ft.Icons.CHAT_OUTLINED, chat_controls)
-
-    # ── 8. System ────────────────────────────────────────────────────────
-    system_controls = [
+    # ── 3. AI Model ──────────────────────────────────────────────────────
+    model_controls = [
         ft.TextField(
-            label="API Port",
-            value=str(getattr(config, "mgmt_port", 8002)) if config else "8002",
+            label="Default Model",
+            value=getattr(config, "default_model", "model.gguf") if config else "model.gguf",
+            border_color=TH.border,
+            color=TH.text,
+        ),
+        ft.TextField(
+            label="Temperature",
+            value="0.7",
             width=120,
             border_color=TH.border,
             color=TH.text,
             keyboard_type=ft.KeyboardType.NUMBER,
         ),
         ft.TextField(
-            label="Models Directory",
-            value=str(getattr(config, "MODEL_DIR", str(Path(__file__).resolve().parent.parent / "models"))) if config else str(Path(__file__).resolve().parent.parent / "models"),
+            label="Max Tokens",
+            value="2048",
+            width=140,
             border_color=TH.border,
             color=TH.text,
+            keyboard_type=ft.KeyboardType.NUMBER,
         ),
-        ft.Switch(label="Check for Updates", value=True),
-        ft.Switch(label="Auto-Start Backend", value=True),
-        ft.Dropdown(
-            label="Log Level",
-            value="INFO",
-            width=160,
+        ft.TextField(
+            label="Context Window",
+            value=str(getattr(config, "context_size", 4096)) if config else "4096",
+            width=140,
             border_color=TH.border,
             color=TH.text,
-            options=[ft.dropdown.Option(lv) for lv in ["DEBUG", "INFO", "WARNING", "ERROR"]],
+            keyboard_type=ft.KeyboardType.NUMBER,
         ),
     ]
-    system_section = _settings_section("System", ft.Icons.SETTINGS_OUTLINED, system_controls)
+    council_switch = ft.Switch(label="Council / Swarm Mode", value=state.get("council_mode", False))
 
-    # ── Dialog ────────────────────────────────────────────────────────────
-    return ___build_settings_dialog_part2_part2_part2(chat_section, system_section)
+    deep_switch = ft.Switch(label="Deep Thinking (CoT)", value=state.get("deep_thinking", False))
+    quiet_cot_switch = ft.Switch(label="Quiet CoT", value=state.get("quiet_cot", False))
+    model_controls.extend([council_switch, deep_switch, quiet_cot_switch])
+    model_section = _settings_section("AI Model", ft.Icons.SMART_TOY_OUTLINED, model_controls)
 
+    # ── 4. External LLMs ────────────────────────────────────────────────
+    external_controls = [
+        ft.Switch(label="Enable External LLMs", value=False),
+        ft.TextField(
+            label="Anthropic API Key",
+            hint_text="sk-ant-…",
+            prefix_icon=ft.Icons.KEY,
+            password=True,
+            can_reveal_password=True,
+            border_color=TH.border,
+            color=TH.text,
+        ),
+        ft.TextField(
+            label="Google API Key",
+            hint_text="AIza…",
+            prefix_icon=ft.Icons.KEY,
+            password=True,
+            can_reveal_password=True,
+            border_color=TH.border,
+            color=TH.text,
+        ),
+        ft.TextField(
+            label="Grok API Key",
+            hint_text="xai-…",
+            prefix_icon=ft.Icons.KEY,
+            password=True,
+            can_reveal_password=True,
+            border_color=TH.border,
+            color=TH.text,
+        ),
+    ]
+    external_section = _settings_section("External LLMs", ft.Icons.CLOUD_OUTLINED, external_controls)
 
-def _build_settings_dialog_part2(
-    appearance_section,
-    config,
-    council_switch,
-    dark_switch,
-    deep_switch,
-    external_section,
-    lang_dd,
-    lang_section,
-    model_section,
-    quiet_cot_switch,
-):
-    """Continue build_settings_dialog logic."""
+    # ── 5. Voice ─────────────────────────────────────────────────────────
+
     tts_switch = ft.Switch(label="Text-to-Speech Enabled", value=state.get("tts_enabled", False))
     voice_controls = [
         tts_switch,
@@ -207,173 +242,91 @@ def _build_settings_dialog_part2(
             keyboard_type=ft.KeyboardType.NUMBER,
         ),
     ]
-    return __build_settings_dialog_part2_part2(chat_controls, rag_section, rag_switch, tts_switch, voice_section)
 
+    chat_section = _settings_section("Chat", ft.Icons.CHAT_OUTLINED, chat_controls)
 
-def _build_settings_dialog_part2(
-    appearance_section, config, council_switch, dark_switch, lang_dd, lang_section, model_controls
-):
-    """Continue build_settings_dialog logic."""
-    deep_switch = ft.Switch(label="Deep Thinking (CoT)", value=state.get("deep_thinking", False))
-    quiet_cot_switch = ft.Switch(label="Quiet CoT", value=state.get("quiet_cot", False))
-    model_controls.extend([council_switch, deep_switch, quiet_cot_switch])
-    model_section = _settings_section("AI Model", ft.Icons.SMART_TOY_OUTLINED, model_controls)
-
-    # ── 4. External LLMs ────────────────────────────────────────────────
-    external_controls = [
-        ft.Switch(label="Enable External LLMs", value=False),
+    # ── 8. System ────────────────────────────────────────────────────────
+    system_controls = [
         ft.TextField(
-            label="Anthropic API Key",
-            hint_text="sk-ant-…",
-            prefix_icon=ft.Icons.KEY,
-            password=True,
-            can_reveal_password=True,
-            border_color=TH.border,
-            color=TH.text,
-        ),
-        ft.TextField(
-            label="Google API Key",
-            hint_text="AIza…",
-            prefix_icon=ft.Icons.KEY,
-            password=True,
-            can_reveal_password=True,
-            border_color=TH.border,
-            color=TH.text,
-        ),
-        ft.TextField(
-            label="Grok API Key",
-            hint_text="xai-…",
-            prefix_icon=ft.Icons.KEY,
-            password=True,
-            can_reveal_password=True,
-            border_color=TH.border,
-            color=TH.text,
-        ),
-    ]
-    external_section = _settings_section("External LLMs", ft.Icons.CLOUD_OUTLINED, external_controls)
-
-    # ── 5. Voice ─────────────────────────────────────────────────────────
-    return _build_settings_dialog_part2(
-        appearance_section,
-        config,
-        council_switch,
-        dark_switch,
-        deep_switch,
-        external_section,
-        lang_dd,
-        lang_section,
-        model_section,
-        quiet_cot_switch,
-    )
-
-
-def _build_settings_dialog_part2(config, dark_switch, lang_dd, lang_section):
-    """Continue build_settings_dialog logic."""
-    appearance_section = _settings_section(
-        "Appearance",
-        ft.Icons.PALETTE_OUTLINED,
-        [
-            dark_switch,
-            ft.Text("Toggle between dark and light themes", size=11, color=TH.muted),
-        ],
-    )
-
-    # ── 3. AI Model ──────────────────────────────────────────────────────
-    model_controls = [
-        ft.TextField(
-            label="Default Model",
-            value=getattr(config, "default_model", "model.gguf") if config else "model.gguf",
-            border_color=TH.border,
-            color=TH.text,
-        ),
-        ft.TextField(
-            label="Temperature",
-            value="0.7",
+            label="API Port",
+            value=str(getattr(config, "mgmt_port", 8002)) if config else "8002",
             width=120,
             border_color=TH.border,
             color=TH.text,
             keyboard_type=ft.KeyboardType.NUMBER,
         ),
         ft.TextField(
-            label="Max Tokens",
-            value="2048",
-            width=140,
+            label="Models Directory",
+            value=str(getattr(config, "MODEL_DIR", str(Path(__file__).resolve().parent.parent / "models"))) if config else str(Path(__file__).resolve().parent.parent / "models"),
             border_color=TH.border,
             color=TH.text,
-            keyboard_type=ft.KeyboardType.NUMBER,
         ),
-        ft.TextField(
-            label="Context Window",
-            value=str(getattr(config, "context_size", 4096)) if config else "4096",
-            width=140,
+        ft.Switch(label="Check for Updates", value=True),
+        ft.Switch(label="Auto-Start Backend", value=True),
+        ft.Dropdown(
+            label="Log Level",
+            value="INFO",
+            width=160,
             border_color=TH.border,
             color=TH.text,
-            keyboard_type=ft.KeyboardType.NUMBER,
+            options=[ft.dropdown.Option(lv) for lv in ["DEBUG", "INFO", "WARNING", "ERROR"]],
         ),
     ]
-    council_switch = ft.Switch(label="Council / Swarm Mode", value=state.get("council_mode", False))
-    return _build_settings_dialog_part2(
-        appearance_section, config, council_switch, dark_switch, lang_dd, lang_section, model_controls
-    )
+    system_section = _settings_section("System", ft.Icons.SETTINGS_OUTLINED, system_controls)
 
+    # ── Dialog ────────────────────────────────────────────────────────────
 
-def build_settings_dialog(
-    page: ft.Page,
-    state: dict,
-    on_save=None,
-    on_theme_toggle=None,
-    on_language_change=None,
-) -> ft.AlertDialog:
-    """Build the 8-category settings dialog.
+    def on_close(e):
+        """Close the settings dialog without saving."""
+        page.close(dlg)
 
-    Parameters
-    ----------
-    page : ft.Page
-        The Flet page.
-    state : dict
-        Shared application state.
-    on_save : callable
-        Called when user clicks Save.
-    on_theme_toggle : callable
-        Called when dark mode is toggled.
-    on_language_change : callable
-        Called with new language code.
-    """
-    try:
-        from config_system import config
-    except ImportError:
-        config = None
+    def on_save_click(e):
+        """Persist widget values to state and save to disk."""
+        state["council_mode"] = council_switch.value
+        state["deep_thinking"] = deep_switch.value
+        state["quiet_cot"] = quiet_cot_switch.value
+        state["tts_enabled"] = tts_switch.value
+        state["rag_enabled"] = rag_switch.value
+        state["dark_mode"] = dark_switch.value
+        state["language"] = lang_dd.value
+        save_settings(state)
+        if on_save:
+            on_save()
+        page.close(dlg)
 
-    # ── 1. Language ───────────────────────────────────────────────────────
-    lang_dd = ft.Dropdown(
-        label="UI Language",
-        value="en",
-        width=200,
-        border_color=TH.border,
-        color=TH.text,
-        options=[
-            ft.dropdown.Option("en", "English"),
-            ft.dropdown.Option("ro", "Română"),
-            ft.dropdown.Option("es", "Español"),
-            ft.dropdown.Option("fr", "Français"),
-            ft.dropdown.Option("hu", "Magyar"),
-            ft.dropdown.Option("he", "עברית"),
+    dlg = ft.AlertDialog(
+        modal=True,
+        title=ft.Row(
+            [
+                ft.Icon(ft.Icons.SETTINGS, color=TH.accent),
+                ft.Text("Settings", size=20, weight=ft.FontWeight.BOLD, color=TH.text),
+                ft.Container(expand=True),
+                ft.IconButton(icon=ft.Icons.CLOSE, icon_color=TH.muted, on_click=on_close),
+            ]
+        ),
+        content=ft.Container(
+            content=ft.Column(
+                [
+                    lang_section,
+                    appearance_section,
+                    model_section,
+                    external_section,
+                    voice_section,
+                    rag_section,
+                    chat_section,
+                    system_section,
+                ],
+                scroll=ft.ScrollMode.AUTO,
+                spacing=4,
+            ),
+            width=600,
+            height=500,
+        ),
+        actions=[
+            ft.TextButton("Cancel", on_click=on_close),
+            ft.Button("Save", on_click=on_save_click, bgcolor=TH.accent, color=ft.Colors.WHITE),
         ],
-        on_change=lambda e: on_language_change(e.control.value) if on_language_change else None,
+        actions_alignment=ft.MainAxisAlignment.END,
+        shape=ft.RoundedRectangleBorder(radius=16),
     )
-    lang_section = _settings_section(
-        "Language",
-        ft.Icons.TRANSLATE,
-        [
-            lang_dd,
-            ft.Text("Choose the interface language", size=11, color=TH.muted),
-        ],
-    )
-
-    # ── 2. Appearance ────────────────────────────────────────────────────
-    dark_switch = ft.Switch(
-        label="Dark Mode",
-        value=TH.is_dark(),
-        on_change=lambda e: on_theme_toggle() if on_theme_toggle else None,
-    )
-    return _build_settings_dialog_part2(config, dark_switch, lang_dd, lang_section)
+    return dlg

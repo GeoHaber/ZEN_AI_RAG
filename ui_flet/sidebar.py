@@ -143,8 +143,44 @@ def build_nav_rail(state: dict, on_panel_change) -> ft.Column:
     return ft.Column(buttons, spacing=2)
 
 
-def __build_sidebar_part2_part2():
-    """Continue _build_sidebar_part2 logic."""
+def build_sidebar(
+    page: ft.Page,
+    state: dict,
+    theme_icon: ft.Control,
+    lang_dd: ft.Control,
+    nav_rail: ft.Column,
+    on_settings: callable = None,
+    on_gallery: callable = None,
+) -> ft.Container:
+    """Build the complete left sidebar Container."""
+    has_data = bool(state.get("rag_content"))
+
+    controls = [
+        _brand_header(),
+        ft.Row(
+            [
+                theme_icon,
+                ft.Icon(ft.Icons.LANGUAGE, size=16, color=TH.muted),
+                lang_dd,
+            ],
+            spacing=4,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        ft.Divider(color=TH.divider, height=12),
+    ]
+
+    # Source badge
+    source_name = state.get("rag_source_name", "")
+    source_type = state.get("rag_source_type", "")
+    if source_name:
+        controls.append(_source_badge(source_name, source_type))
+        controls.append(ft.Divider(color=TH.divider, height=8))
+
+    # Navigation rail (only when data is loaded)
+    if has_data:
+        controls.append(nav_rail)
+
+    # Settings & Model Gallery buttons
     if on_settings or on_gallery:
         controls.append(ft.Container(expand=True))
         if on_gallery:
@@ -201,52 +237,6 @@ def __build_sidebar_part2_part2():
         border=ft.Border.only(right=ft.BorderSide(1, TH.border)),
         padding=ft.Padding.symmetric(horizontal=12, vertical=8),
     )
-
-
-def _build_sidebar_part2(controls, has_data, source_name, source_type):
-    """Continue build_sidebar logic."""
-    if source_name:
-        controls.append(_source_badge(source_name, source_type))
-        controls.append(ft.Divider(color=TH.divider, height=8))
-
-    # Navigation rail (only when data is loaded)
-    if has_data:
-        controls.append(nav_rail)
-
-    # Settings & Model Gallery buttons
-    return __build_sidebar_part2_part2()
-
-
-def build_sidebar(
-    page: ft.Page,
-    state: dict,
-    theme_icon: ft.Control,
-    lang_dd: ft.Control,
-    nav_rail: ft.Column,
-    on_settings: callable = None,
-    on_gallery: callable = None,
-) -> ft.Container:
-    """Build the complete left sidebar Container."""
-    has_data = bool(state.get("rag_content"))
-
-    controls = [
-        _brand_header(),
-        ft.Row(
-            [
-                theme_icon,
-                ft.Icon(ft.Icons.LANGUAGE, size=16, color=TH.muted),
-                lang_dd,
-            ],
-            spacing=4,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        ),
-        ft.Divider(color=TH.divider, height=12),
-    ]
-
-    # Source badge
-    source_name = state.get("rag_source_name", "")
-    source_type = state.get("rag_source_type", "")
-    return _build_sidebar_part2(controls, has_data, source_name, source_type)
 
 
 def build_theme_lang_controls(page: ft.Page, rebuild_fn):

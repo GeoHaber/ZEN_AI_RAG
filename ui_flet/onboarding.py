@@ -23,8 +23,31 @@ _STEPS = [
 ]
 
 
-def _show_onboarding_part2(desc_text, icon_ctrl, step_idx, step_ind, title_text):
-    """Continue show_onboarding logic."""
+
+def show_onboarding(page: ft.Page) -> None:
+    """Display the 3-step onboarding wizard dialog."""
+    step_idx = [0]
+
+    title_text = ft.Text(
+        _STEPS[0][0],
+        size=20,
+        weight=ft.FontWeight.BOLD,
+        color=TH.accent,
+    )
+    desc_text = ft.Text(_STEPS[0][1], size=14, color=TH.dim)
+    icon_ctrl = ft.Icon(_STEPS[0][2], size=48, color=TH.accent)
+    step_ind = ft.Text(f"1 / {len(_STEPS)}", size=12, color=TH.muted)
+
+    def _update():
+        """Refresh the onboarding step content and button states."""
+        t, d, ic = _STEPS[step_idx[0]]
+        title_text.value = t
+        desc_text.value = d
+        icon_ctrl.name = ic
+        step_ind.value = f"{step_idx[0] + 1} / {len(_STEPS)}"
+        back_btn.visible = step_idx[0] > 0
+        next_btn.text = "Got it!" if step_idx[0] >= len(_STEPS) - 1 else "Next →"
+        page.update()
 
     def on_next(e):
         """Advance to the next onboarding step."""
@@ -78,31 +101,3 @@ def _show_onboarding_part2(desc_text, icon_ctrl, step_idx, step_ind, title_text)
     )
 
     page.open(dlg)
-
-
-def show_onboarding(page: ft.Page) -> None:
-    """Display the 3-step onboarding wizard dialog."""
-    step_idx = [0]
-
-    title_text = ft.Text(
-        _STEPS[0][0],
-        size=20,
-        weight=ft.FontWeight.BOLD,
-        color=TH.accent,
-    )
-    desc_text = ft.Text(_STEPS[0][1], size=14, color=TH.dim)
-    icon_ctrl = ft.Icon(_STEPS[0][2], size=48, color=TH.accent)
-    step_ind = ft.Text(f"1 / {len(_STEPS)}", size=12, color=TH.muted)
-
-    def _update():
-        """Refresh the onboarding step content and button states."""
-        t, d, ic = _STEPS[step_idx[0]]
-        title_text.value = t
-        desc_text.value = d
-        icon_ctrl.name = ic
-        step_ind.value = f"{step_idx[0] + 1} / {len(_STEPS)}"
-        back_btn.visible = step_idx[0] > 0
-        next_btn.text = "Got it!" if step_idx[0] >= len(_STEPS) - 1 else "Next →"
-        page.update()
-
-    _show_onboarding_part2(desc_text, icon_ctrl, step_idx, step_ind, title_text)

@@ -633,10 +633,10 @@ class SwarmArbitrator(_SwarmArbitratorBase):
             if not valid_results:
                 yield f"{EMOJI['error']} **All experts failed or timed out.**\n\n"
                 # Fallback to main port if not already used
-                if self.endpoints[0] != f"http://{HOST}:{PORTS['LLM_API']}/v1/chat/completions":
-                    fallback_ep = f"http://{HOST}:{PORTS['LLM_API']}/v1/chat/completions"
+                if self.endpoints[0] != f"http://{config.host}:{config.llm_port}/v1/chat/completions":
+                    fallback_ep = f"http://{config.host}:{config.llm_port}/v1/chat/completions"
                     yield f"🔄 **Fallback**: Attempting primary engine...\n\n"
-                    r_fallback = await self._query_model_with_timeout(client, fallback_ep, messages, timeout=45.0)
+                    r_fallback = await self._query_model_with_timeout(client, fallback_ep, expert_messages, timeout=45.0)
                     if r_fallback["model"] != "N/A":
                         valid_results = [r_fallback]
                         self.cost_tracker.record_query(r_fallback["model"], r_fallback["content"])

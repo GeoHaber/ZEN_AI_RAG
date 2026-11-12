@@ -7,8 +7,11 @@ the shared llama-server in C:\\Ai\\_bin serves zen_core_libs, IDEs hold sockets.
 No config import, so root utils.py and src/utils.py share this one predicate.
 """
 
+import contextlib
 import json
 import os
+import threading
+import time
 from pathlib import Path
 
 try:
@@ -93,6 +96,63 @@ def owned_pids(entries: dict) -> set:
             ours.add(child.pid)
             stack.append(child)
     return ours - protected_pids() if ours else ours
+
+
+_lock_depth = threading.local()
+
+
+@contextlib.contextmanager
+def registry_lock(registry_path, timeout: float = 10.0):
+    """Exclusive lock across processes (server, experts, UI) for a registry load-modify-save.
+
+    Re-entrant within a thread. Raises TimeoutError rather than writing unlocked.
+    """
+    depth = getattr(_lock_depth, "n", 0)
+    if depth:
+        _lock_depth.n = depth + 1
+        try:
+            yield
+        finally:
+            _lock_depth.n = depth
+        return
+    lock_file = Path(f"{registry_path}.lock")
+    with open(lock_file, "a+b") as fh:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                _lock(fh)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"registry lock busy: {lock_file}")
+                time.sleep(0.02)
+        _lock_depth.n = 1
+        try:
+            yield
+        finally:
+            _lock_depth.n = 0
+            _unlock(fh)
+
+
+if os.name == "nt":
+    import msvcrt
+
+    def _lock(fh):
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+
+    def _unlock(fh):
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _lock(fh):
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _unlock(fh):
+        fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def describe(pid) -> str:

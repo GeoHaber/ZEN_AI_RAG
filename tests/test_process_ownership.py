@@ -353,3 +353,67 @@ def test_start_llm_main_uses_startup_prune():
     src = (ROOT / "start_llm.py").read_text(encoding="utf-8")
     assert "if not startup_prune():" in src
     assert "prune_zombies(auto_confirm=True)" not in src.split("async def main")[1]
+
+
+# --- registry shared by several processes ------------------------------------------
+
+_WRITER = r'''
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[2])
+import utils
+utils.ProcessManager._OWNED_PIDS_FILE = Path(sys.argv[1])
+pid = os.getpid()
+for i in range(30):
+    utils.ProcessManager._update_registry(lambda e, i=i: e.__setitem__(f"{pid}-{i}", {"name": "x", "create_time": 1.0}))
+'''
+
+
+def test_concurrent_writers_do_not_lose_entries(tmp_path):
+    """A server and its expert children all write the registry; a load-modify-save race drops entries."""
+    reg = tmp_path / "reg.json"
+    script = tmp_path / "writer.py"
+    script.write_text(_WRITER, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "ZENA_RUN_LIVE_SERVER_TESTS"}
+    procs = [subprocess.Popen([sys.executable, str(script), str(reg), str(ROOT)], env=env) for _ in range(6)]
+    for p in procs:
+        assert p.wait(timeout=120) == 0
+    import json
+
+    assert len(json.loads(reg.read_text(encoding="utf-8"))) == 6 * 30
+
+
+def test_kill_tree_refuses_a_pid_that_is_not_ours(machine, monkeypatch):
+    """kill_tree is handed Popen PIDs; a stale or mocked PID (1002-1004) must never reach a real process."""
+    utils = _root_utils(machine, monkeypatch)
+    utils.ProcessManager.kill_tree(FOREIGN_PID)
+    assert not _killed(machine.foreign)
+
+
+def test_kill_tree_stops_our_own_child(machine, monkeypatch):
+    utils = _root_utils(machine, monkeypatch)
+    import psutil
+
+    me = psutil.Process(os.getpid())
+    me.children.side_effect = lambda recursive=False: [machine.client]
+    machine.client.create_time.return_value = 2.0  # started after us
+    utils.ProcessManager.kill_tree(CLIENT_PID)
+    assert _killed(machine.client)
+    assert not _killed(machine.foreign)
+
+
+def test_importing_start_llm_installs_nothing():
+    """Import must not profile-and-pip-install (or exit when pip is absent); only running the script may."""
+    patched = ROOT / "requirements.txt.patched"
+    before = patched.stat().st_mtime_ns if patched.exists() else None
+    env = {k: v for k, v in os.environ.items() if k != "ZENA_RUN_LIVE_SERVER_TESTS"}
+    env["ZENA_SKIP_PRUNE"] = "1"
+    r = subprocess.run(
+        [sys.executable, "-c", "import start_llm; print('IMPORTED')"],
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL,
+    )
+    out = r.stdout + r.stderr
+    assert "IMPORTED" in out, out[-1500:]
+    assert "Checking and installing dependencies" not in out and "pip not found" not in out
+    after = patched.stat().st_mtime_ns if patched.exists() else None
+    assert after == before, "import rewrote requirements.txt.patched"

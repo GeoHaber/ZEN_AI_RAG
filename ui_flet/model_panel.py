@@ -119,8 +119,78 @@ def _model_card(
     )
 
 
-def __build_model_gallery_part2_part2(file_field, repo_field):
-    """Continue _build_model_gallery_part2 logic."""
+def build_model_gallery(
+    page: ft.Page,
+    state: dict,
+) -> ft.AlertDialog:
+    """Build the model gallery dialog with swap and download controls."""
+    active_model = state.get("active_model", "")
+
+    async def on_swap(model_key):
+        """Request a model swap via the management API."""
+        try:
+            import httpx
+
+            async with httpx.AsyncClient() as client:
+                resp = await client.post(
+                    "http://127.0.0.1:8002/swap",
+                    json={"model": model_key},
+                    timeout=30,
+                )
+                if resp.status_code == 200:
+                    state["active_model"] = model_key
+                    snack(page, f"✅ Swapped to {model_key}")
+                else:
+                    snack(page, f"❌ Swap failed: {resp.text}", TH.error_c)
+        except Exception as exc:
+            snack(page, f"❌ Swap error: {exc}", TH.error_c)
+
+    # Build model grid
+    cards = []
+    for key, info in MODEL_INFO.items():
+        is_active = key in active_model
+        cards.append(_model_card(key, info, is_active, lambda k: page.run_task(on_swap, k)))
+
+    grid = ft.Row(cards, wrap=True, spacing=12, run_spacing=12, alignment=ft.MainAxisAlignment.CENTER)
+
+    # Download section
+    repo_field = ft.TextField(
+        label="HuggingFace Repo",
+        hint_text="TheBloke/Mistral-7B-GGUF",
+        border_color=TH.border,
+        color=TH.text,
+        expand=True,
+    )
+    file_field = ft.TextField(
+        label="Filename",
+        hint_text="mistral-7b.Q4_K_M.gguf",
+        border_color=TH.border,
+        color=TH.text,
+        expand=True,
+    )
+
+    async def on_download(e):
+        """Start downloading a custom model from HuggingFace."""
+        repo = repo_field.value.strip()
+        fname = file_field.value.strip()
+        if not repo or not fname:
+            snack(page, "Enter repo and filename", TH.error_c)
+            return
+        try:
+            import httpx
+
+            async with httpx.AsyncClient() as client:
+                resp = await client.post(
+                    "http://127.0.0.1:8002/models/download",
+                    json={"repo_id": repo, "filename": fname},
+                    timeout=300,
+                )
+                if resp.status_code == 200:
+                    snack(page, f"✅ Download started: {fname}")
+                else:
+                    snack(page, f"❌ Download failed: {resp.text}", TH.error_c)
+        except Exception as exc:
+            snack(page, f"❌ Download error: {exc}", TH.error_c)
 
     def on_close(e):
         """Close the model gallery dialog."""
@@ -161,84 +231,3 @@ def __build_model_gallery_part2_part2(file_field, repo_field):
         shape=ft.RoundedRectangleBorder(radius=16),
     )
     return dlg
-
-
-def _build_model_gallery_part2(client, grid, resp):
-    """Continue build_model_gallery logic."""
-    repo_field = ft.TextField(
-        label="HuggingFace Repo",
-        hint_text="TheBloke/Mistral-7B-GGUF",
-        border_color=TH.border,
-        color=TH.text,
-        expand=True,
-    )
-    file_field = ft.TextField(
-        label="Filename",
-        hint_text="mistral-7b.Q4_K_M.gguf",
-        border_color=TH.border,
-        color=TH.text,
-        expand=True,
-    )
-
-    async def on_download(e):
-        """Start downloading a custom model from HuggingFace."""
-        repo = repo_field.value.strip()
-        fname = file_field.value.strip()
-        if not repo or not fname:
-            snack(page, "Enter repo and filename", TH.error_c)
-            return
-        try:
-            import httpx
-
-            async with httpx.AsyncClient() as client:
-                resp = await client.post(
-                    "http://127.0.0.1:8002/models/download",
-                    json={"repo_id": repo, "filename": fname},
-                    timeout=300,
-                )
-                if resp.status_code == 200:
-                    snack(page, f"✅ Download started: {fname}")
-                else:
-                    snack(page, f"❌ Download failed: {resp.text}", TH.error_c)
-        except Exception as exc:
-            snack(page, f"❌ Download error: {exc}", TH.error_c)
-
-    return __build_model_gallery_part2_part2(file_field, repo_field)
-
-
-def build_model_gallery(
-    page: ft.Page,
-    state: dict,
-) -> ft.AlertDialog:
-    """Build the model gallery dialog with swap and download controls."""
-    active_model = state.get("active_model", "")
-
-    async def on_swap(model_key):
-        """Request a model swap via the management API."""
-        try:
-            import httpx
-
-            async with httpx.AsyncClient() as client:
-                resp = await client.post(
-                    "http://127.0.0.1:8002/swap",
-                    json={"model": model_key},
-                    timeout=30,
-                )
-                if resp.status_code == 200:
-                    state["active_model"] = model_key
-                    snack(page, f"✅ Swapped to {model_key}")
-                else:
-                    snack(page, f"❌ Swap failed: {resp.text}", TH.error_c)
-        except Exception as exc:
-            snack(page, f"❌ Swap error: {exc}", TH.error_c)
-
-    # Build model grid
-    cards = []
-    for key, info in MODEL_INFO.items():
-        is_active = key in active_model
-        cards.append(_model_card(key, info, is_active, lambda k: page.run_task(on_swap, k)))
-
-    grid = ft.Row(cards, wrap=True, spacing=12, run_spacing=12, alignment=ft.MainAxisAlignment.CENTER)
-
-    # Download section
-    return _build_model_gallery_part2(client, grid, resp)

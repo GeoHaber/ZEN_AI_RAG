@@ -20,6 +20,7 @@ from ui_flet.widgets import metric_tile, section_title, spacer
 logger = logging.getLogger(__name__)
 
 
+
 def build_performance_bar(page: ft.Page, state: dict) -> ft.Container:
     """Thin horizontal bar showing live TPS, TTFT, and RAG latency."""
     tps_text = ft.Text("TPS: —", size=11, color=TH.dim, font_family=MONO_FONT)
@@ -59,8 +60,11 @@ def build_performance_bar(page: ft.Page, state: dict) -> ft.Container:
     )
 
 
-def _build_quality_dashboard_part2(results_column, status_text):
-    """Continue build_quality_dashboard logic."""
+
+def build_quality_dashboard(page: ft.Page, state: dict) -> ft.Column:
+    """Intelligence Judge — quality evaluation with benchmarks."""
+    results_column = ft.Column([], spacing=8)
+    status_text = ft.Text("", size=12, color=TH.dim)
 
     async def on_run_judge(e):
         """Execute the quality benchmark and display scores."""
@@ -185,11 +189,3 @@ def _build_quality_dashboard_part2(results_column, status_text):
         spacing=10,
         expand=True,
     )
-
-
-def build_quality_dashboard(page: ft.Page, state: dict) -> ft.Column:
-    """Intelligence Judge — quality evaluation with benchmarks."""
-    results_column = ft.Column([], spacing=8)
-    status_text = ft.Text("", size=12, color=TH.dim)
-
-    return _build_quality_dashboard_part2(results_column, status_text)

@@ -53,9 +53,76 @@ def build_voice_controls(
     )
 
 
-def __build_voice_lab_panel_part2_part2(client, resp):
-    """Continue _build_voice_lab_panel_part2 logic."""
+def build_voice_lab_panel(page: ft.Page, state: dict) -> ft.Column:
+    """Full voice lab panel with recording, playback, and diagnostics."""
+    status_text = ft.Text("Ready", size=12, color=TH.dim)
+    result_text = ft.Text("", size=12, color=TH.text, selectable=True)
 
+    # Recording controls
+    duration_field = ft.TextField(
+        label="Duration (s)",
+        value="5",
+        width=100,
+        border_color=TH.border,
+        color=TH.text,
+        keyboard_type=ft.KeyboardType.NUMBER,
+    )
+
+    async def on_record(e):
+        """Toggle audio recording and process the result."""
+        status_text.value = "🎙️ Recording…"
+        status_text.color = TH.error_c
+        page.update()
+
+        try:
+            duration = int(duration_field.value or "5")
+            import httpx
+
+            async with httpx.AsyncClient() as client:
+                resp = await client.post(
+                    "http://127.0.0.1:8002/api/stt",
+                    json={"duration": duration},
+                    timeout=duration + 30,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    transcription = data.get("text", "")
+                    result_text.value = f"Transcription: {transcription}"
+                    status_text.value = "✅ Recording complete"
+                    status_text.color = TH.success
+                else:
+                    status_text.value = f"❌ STT failed: {resp.status_code}"
+                    status_text.color = TH.error_c
+        except Exception as exc:
+            status_text.value = f"❌ Error: {exc}"
+            status_text.color = TH.error_c
+        page.update()
+
+    async def on_tts_test(e):
+        """Generate and play a text-to-speech sample."""
+        status_text.value = "🔊 Generating speech…"
+        page.update()
+        try:
+            import httpx
+
+            async with httpx.AsyncClient() as client:
+                resp = await client.post(
+                    "http://127.0.0.1:8002/api/tts",
+                    json={"text": "Hello! I am Zena, your AI assistant."},
+                    timeout=30,
+                )
+                if resp.status_code == 200:
+                    status_text.value = "✅ TTS playback complete"
+                    status_text.color = TH.success
+                else:
+                    status_text.value = f"❌ TTS failed: {resp.status_code}"
+                    status_text.color = TH.error_c
+        except Exception as exc:
+            status_text.value = f"❌ Error: {exc}"
+            status_text.color = TH.error_c
+        page.update()
+
+    # Mic diagnostics
     async def on_check_devices(e):
         """Enumerate audio devices and display results."""
         status_text.value = "🔍 Checking audio devices…"
@@ -151,82 +218,3 @@ def __build_voice_lab_panel_part2_part2(client, resp):
         expand=True,
         scroll=ft.ScrollMode.AUTO,
     )
-
-
-def _build_voice_lab_panel_part2(duration_field, result_text, status_text):
-    """Continue build_voice_lab_panel logic."""
-
-    async def on_record(e):
-        """Toggle audio recording and process the result."""
-        status_text.value = "🎙️ Recording…"
-        status_text.color = TH.error_c
-        page.update()
-
-        try:
-            duration = int(duration_field.value or "5")
-            import httpx
-
-            async with httpx.AsyncClient() as client:
-                resp = await client.post(
-                    "http://127.0.0.1:8002/api/stt",
-                    json={"duration": duration},
-                    timeout=duration + 30,
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    transcription = data.get("text", "")
-                    result_text.value = f"Transcription: {transcription}"
-                    status_text.value = "✅ Recording complete"
-                    status_text.color = TH.success
-                else:
-                    status_text.value = f"❌ STT failed: {resp.status_code}"
-                    status_text.color = TH.error_c
-        except Exception as exc:
-            status_text.value = f"❌ Error: {exc}"
-            status_text.color = TH.error_c
-        page.update()
-
-    async def on_tts_test(e):
-        """Generate and play a text-to-speech sample."""
-        status_text.value = "🔊 Generating speech…"
-        page.update()
-        try:
-            import httpx
-
-            async with httpx.AsyncClient() as client:
-                resp = await client.post(
-                    "http://127.0.0.1:8002/api/tts",
-                    json={"text": "Hello! I am Zena, your AI assistant."},
-                    timeout=30,
-                )
-                if resp.status_code == 200:
-                    status_text.value = "✅ TTS playback complete"
-                    status_text.color = TH.success
-                else:
-                    status_text.value = f"❌ TTS failed: {resp.status_code}"
-                    status_text.color = TH.error_c
-        except Exception as exc:
-            status_text.value = f"❌ Error: {exc}"
-            status_text.color = TH.error_c
-        page.update()
-
-    # Mic diagnostics
-    return __build_voice_lab_panel_part2_part2(client, resp)
-
-
-def build_voice_lab_panel(page: ft.Page, state: dict) -> ft.Column:
-    """Full voice lab panel with recording, playback, and diagnostics."""
-    status_text = ft.Text("Ready", size=12, color=TH.dim)
-    result_text = ft.Text("", size=12, color=TH.text, selectable=True)
-
-    # Recording controls
-    duration_field = ft.TextField(
-        label="Duration (s)",
-        value="5",
-        width=100,
-        border_color=TH.border,
-        color=TH.text,
-        keyboard_type=ft.KeyboardType.NUMBER,
-    )
-
-    return _build_voice_lab_panel_part2(duration_field, result_text, status_text)

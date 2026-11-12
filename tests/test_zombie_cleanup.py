@@ -70,39 +70,32 @@ class TestZombieCleanup:
                 except Exception:
                     pass
 
-    def test_start_server_cleanup_logic(self):
-        """TDD: Verify start_server() cleans up port BEFORE launching."""
-        import start_llm  # import-time bootstrap (pip check); keep it out of module collection
+    @pytest.mark.parametrize("skip_prune", ["0", "1"])
+    def test_startup_prunes_owned_processes_before_the_server_starts(self, monkeypatch, skip_prune):
+        """main() clears stale processes it recorded before starting the server; ZENA_SKIP_PRUNE=1 skips it."""
+        import asyncio
 
-        # This tests the 'Fix' we intend to implement
-        with (
-            patch("start_llm.kill_process_by_port") as mock_kill_port,
-            patch("start_llm.kill_process_by_name") as mock_kill_name,
-            patch("start_llm.subprocess.Popen") as mock_popen,
-            patch("start_llm.register_process"),
-            patch("start_llm.MODEL_PATH") as mock_path,
-            patch("start_llm.SERVER_EXE") as mock_exe,
-        ):
-            mock_path.exists.return_value = True
-            mock_exe.exists.return_value = True
-            mock_popen.return_value.poll.return_value = None  # Still running
+        import start_llm  # safe: dependency install, config dialogs run only when launched as a script
 
-            # We need to break the infinite loop in start_server
-            # by making poll() return something after first check
-            mock_popen.return_value.poll.side_effect = [None, 0]
-            mock_popen.return_value.communicate.return_value = (b"mock out", b"mock err")
+        calls = []
+        monkeypatch.setenv("ZENA_SKIP_PRUNE", skip_prune)
+        monkeypatch.setattr(start_llm, "prune_zombies", lambda **kw: calls.append(("prune", kw)) or True)
+        monkeypatch.setattr(start_llm, "atomic_update_check", lambda: None)
 
-            try:
-                # We expect start_server to try to kill old instances on port 8001
-                # if we add that logic.
-                with patch("sys.argv", ["start_llm.py", "--guard-bypass"]):
-                    start_llm.start_server()
-            except SystemExit:
-                pass
+        async def smoke():
+            return True
 
-            # AT LEAST one of these should be called to prevent port collision
-            # Our goal is to ensure kill_process_by_port(8001) happens.
-            assert mock_kill_port.called or mock_kill_name.called
+        monkeypatch.setattr(start_llm.DiagnosticRunner, "run_smoke_test", staticmethod(smoke))
+        fake_server = MagicMock()
+        fake_server.start_server.side_effect = lambda: calls.append(("start_server", None))
+        with patch.dict(sys.modules, {"zena_mode.server": fake_server}), patch("zena_mode.server", fake_server, create=True):
+            import zena_mode
+
+            monkeypatch.setattr(zena_mode, "server", fake_server, raising=False)
+            asyncio.run(start_llm.main())
+
+        expected = [("start_server", None)] if skip_prune == "1" else [("prune", {"auto_confirm": True}), ("start_server", None)]
+        assert calls == expected
 
 
 if __name__ == "__main__":

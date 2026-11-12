@@ -14,6 +14,7 @@ from ui.bootstrap import setup_crash_handler, setup_logging, initialize_services
 from ui.background import start_background_gateways, run_system_checks
 from ui.handlers import UIHandlers
 from ui.rag_interface import setup_rag_dialog
+from ui_components import setup_common_dialogs, setup_drawer
 from ui.layout import build_page
 from ui.theme_setup import setup_app_theme
 from ui.testing import register_test_endpoints
@@ -97,7 +98,7 @@ def _do_nebula_page_setup():
         "rag_last_latency": "-",
         "rag_last_confidence": "-",
         "rag_last_hallucination": "-",
-        "open_rag_dialog": lambda: rag_dialog.open() if "rag_dialog" in locals() else None,
+        "open_rag_dialog": lambda: None,  # replaced by setup_rag_dialog
     }
 
     # Shared Services
@@ -144,6 +145,21 @@ async def nebula_page():
         await handlers.async_backend.check_health()
     except Exception as e:
         ui.notify(f"Backend error: {str(e)}", color="negative")
+
+    def on_language_change(code):
+        from settings import get_settings
+
+        ui.notify(f"Switching to {code}...", color="info")
+        get_settings().save()
+        ui.run_javascript("window.location.reload()")
+
+    def dialog_factory():
+        return setup_common_dialogs(
+            backend,
+            app_state,
+            on_language_change=on_language_change,
+            on_dark_mode=lambda is_dark: update_theme(is_dark),
+        )
 
     def rag_dialog_factory():
         return setup_rag_dialog(app_state, ZENA_MODE, ZENA_CONFIG, get_locale(), rag_system, Styles)
