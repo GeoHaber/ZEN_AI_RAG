@@ -959,10 +959,10 @@ def run_all_tests():
         try:
             test()
             passed += 1
-        except AssertionError:
+        except AssertionError as e:
             print(f"[FAIL] {test.__name__}: {e}")
             failed += 1
-        except Exception:
+        except Exception as e:
             print(f"[SKIP] {test.__name__}: {e}")
             skipped += 1
 

@@ -5,6 +5,7 @@ Centralized configuration for all application constants
 """
 
 from dataclasses import dataclass, field
+import dataclasses
 from pathlib import Path
 from typing import Set, Dict, Optional
 import json
@@ -49,6 +50,71 @@ class RAGConfig:
     similarity_threshold: float = 0.95
     contextual_retrieval: bool = True
     mmr_diversity: float = 0.3
+    # Read by the NiceGUI settings dialog (ui/settings_dialog.py)
+    enabled: bool = False
+    max_results: int = 5
+    auto_index_on_startup: bool = False
+
+
+# --- User-facing preferences --------------------------------------------------
+# The NiceGUI UI (zena.py -> ui/settings_dialog.py) was written against the old
+# settings.SettingsManager (removed in c61717af). These sections restore the shape it
+# reads, so its Settings dialog opens instead of raising AttributeError on page load.
+# AppConfig.save() persists them to data/user_settings.json (see save()).
+
+
+@dataclass
+class LanguagePrefs:
+    ui_language: str = "en"  # en, es, fr, ro, hu, he
+
+
+@dataclass
+class AppearancePrefs:
+    dark_mode: bool = False
+    font_size: str = "medium"  # small, medium, large
+    chat_density: str = "comfortable"  # compact, comfortable, spacious
+    show_avatars: bool = True
+    animate_messages: bool = True
+
+
+@dataclass
+class AIModelPrefs:
+    default_model: str = ""
+    temperature: float = 0.7
+    max_tokens: int = 2048
+    context_window: int = 4096
+    use_cot_swarm: bool = False
+    quiet_cot: bool = True
+
+
+@dataclass
+class VoicePrefs:
+    tts_enabled: bool = True
+    voice_speed: float = 1.0
+    auto_speak_responses: bool = False
+    recording_duration: int = 5
+
+
+@dataclass
+class ChatPrefs:
+    show_timestamps: bool = False
+    auto_scroll: bool = True
+    history_days: int = 30
+    stream_responses: bool = True
+    show_token_count: bool = False
+    save_conversations: bool = True
+
+
+@dataclass
+class SystemPrefs:
+    api_port: int = 8021  # ZEN_AI_RAG's own LLM port; never 8001 (MARKET_AI)
+    models_directory: str = "_models"
+    check_updates_on_startup: bool = True
+    auto_start_backend: bool = True
+    log_level: str = "INFO"
+
+
+_PREF_SECTIONS = ("language", "appearance", "ai_model", "voice", "chat", "system", "external_llm")
 
 
 # =============================================================================
@@ -145,6 +211,105 @@ class AppConfig:
         )
     )
 
+    # --- User preferences (NiceGUI settings dialog; persisted by save()) ---
+    language: LanguagePrefs = field(default_factory=LanguagePrefs)
+    appearance: AppearancePrefs = field(default_factory=AppearancePrefs)
+    ai_model: AIModelPrefs = field(default_factory=AIModelPrefs)
+    voice: VoicePrefs = field(default_factory=VoicePrefs)
+    chat: ChatPrefs = field(default_factory=ChatPrefs)
+    system: SystemPrefs = field(default_factory=SystemPrefs)
+    external_llm: "ExternalLLMConfig" = field(default_factory=lambda: ExternalLLMConfig())
+
+    def load_user_prefs(self, path: Optional[Path] = None) -> "AppConfig":
+        """Overlay the preferences saved in data/user_settings.json (missing/bad file: keep defaults)."""
+        path = path or _SETTINGS_PATH
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except Exception as e:  # corrupt file must not stop the app
+            logger.warning(f"[Config] Ignoring unreadable {path}: {e}")
+            data = {}
+        prefs = data.get("ui_prefs") if isinstance(data.get("ui_prefs"), dict) else {}
+        for section in _PREF_SECTIONS:
+            obj, saved = getattr(self, section), prefs.get(section)
+            if isinstance(saved, dict):
+                for k, v in saved.items():
+                    if k in obj.__dataclass_fields__ and not k.endswith("_api_key"):
+                        setattr(obj, k, v)
+        # The Flet UI writes these two at top level; both UIs share them.
+        if isinstance(data.get("language"), str):
+            self.language.ui_language = data["language"]
+        if "dark_mode" in data:
+            self.appearance.dark_mode = bool(data["dark_mode"])
+        return self
+
+    def save(self, path: Optional[Path] = None) -> bool:
+        """Persist the user preferences to data/user_settings.json, keeping every other key.
+
+        API keys are never written (plain-text file under the repo).
+        """
+        path = path or _SETTINGS_PATH
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            if not isinstance(data, dict):
+                data = {}
+        except Exception:
+            data = {}
+        prefs = {}
+        for section in _PREF_SECTIONS:
+            values = dataclasses.asdict(getattr(self, section))
+            prefs[section] = {k: v for k, v in values.items() if not k.endswith("_api_key")}
+        data["ui_prefs"] = prefs
+        data["language"] = self.language.ui_language
+        data["dark_mode"] = self.appearance.dark_mode
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(path)
+            return True
+        except Exception as e:
+            logger.error(f"[Config] Failed to save preferences to {path}: {e}")
+            return False
+
+    def reset(self) -> None:
+        """Restore every preference section to its defaults (in memory; call save() to persist)."""
+        for f in dataclasses.fields(self):
+            if f.name in _PREF_SECTIONS:
+                setattr(self, f.name, f.default_factory())
+
+    # --- Zena mode (config.json "zena_mode" block) ---
+    zena_mode: Dict[str, object] = field(default_factory=dict)
+
+    @property
+    def zena_mode_enabled(self) -> bool:
+        return bool(self.zena_mode.get("enabled", False))
+
+    @property
+    def swarm_enabled(self) -> bool:
+        """Lowercase alias of SWARM_ENABLED (read by ui/bootstrap.py); writes go to the field."""
+        return self.SWARM_ENABLED
+
+    @swarm_enabled.setter
+    def swarm_enabled(self, value: bool) -> None:
+        self.SWARM_ENABLED = bool(value)
+
+    @property
+    def swarm_size(self) -> int:
+        """Lowercase alias of SWARM_SIZE (tests/test_config_swarm.py)."""
+        return self.SWARM_SIZE
+
+    @swarm_size.setter
+    def swarm_size(self, value: int) -> None:
+        self.SWARM_SIZE = int(value)
+
+    def get(self, key: str, default=None):
+        """dict-style read used by ui/background.py (config.get("zena_mode", {}))."""
+        return getattr(self, key, default)
+
+    def get_mgmt_url(self, path: str = "") -> str:
+        """URL on ZEN_AI_RAG's management API (mgmt_port), e.g. get_mgmt_url("/startup/progress")."""
+        return f"http://{self.host}:{self.mgmt_port}{path}"
+
     def get_api_url(self) -> str:
         """Return the full LLM chat completions endpoint."""
         return f"{self.LLM_API_URL}/v1/chat/completions"
@@ -202,6 +367,8 @@ class AppConfig:
         try:
             data = {}
             for key, value in self.__dict__.items():
+                if key in _PREF_SECTIONS:
+                    continue  # user preferences live in data/user_settings.json (save())
                 if isinstance(value, Path):
                     data[key] = str(value)
                 elif isinstance(value, set):
@@ -266,14 +433,14 @@ class ExternalLLMConfig:
 #  Singleton config and helpers
 # ---------------------------------------------------------------------------
 
-config = AppConfig()
-
 _SETTINGS_PATH = Path(__file__).parent / "data" / "user_settings.json"
+
+config = AppConfig().load_user_prefs()
 
 
 def load_config(config_path: Path = Path("config.json")) -> AppConfig:
     global config
-    config = AppConfig.from_json(config_path)
+    config = AppConfig.from_json(config_path).load_user_prefs()
     return config
 
 

@@ -24,6 +24,7 @@ FILES = [
     "model_panel",
     "onboarding",
     "dashboard_panel",
+    "rag_panel",
 ]
 _BUILTINS = set(dir(builtins)) | {"__file__", "__name__", "__doc__"}
 

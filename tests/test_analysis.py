@@ -1,7 +1,5 @@
-import tempfile
-from pathlib import Path
+from config_system import config
 from zena_mode.analysis import analyze_and_write_report
-import security
 
 
 def test_analyze_and_write_report(tmp_path, monkeypatch):
@@ -16,8 +14,8 @@ def foo():
     eval('1+1')
 """)
 
-    # Bypass path validation in test environment
-    monkeypatch.setattr(security, "validate_path", lambda p: True)
+    # analysis only reads files under config.BASE_DIR; point it at the temp dir
+    monkeypatch.setattr(config, "BASE_DIR", tmp_path)
     report = analyze_and_write_report([str(f)], job_id="test123")
     assert report["job_id"] == "test123"
     assert len(report["files"]) == 1

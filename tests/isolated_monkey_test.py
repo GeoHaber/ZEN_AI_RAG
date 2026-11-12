@@ -26,7 +26,7 @@ def run_monkey_test():
     try:
         requests.get(BASE_URL, timeout=5)
         print("✅ UI Server is reachable.")
-    except Exception:
+    except Exception as e:
         print(f"❌ UI Server is NOT reachable: {e}")
         return
 

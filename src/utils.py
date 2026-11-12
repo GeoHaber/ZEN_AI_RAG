@@ -203,9 +203,12 @@ class ProcessManager:
 
     @staticmethod
     def kill_tree(pid: int):
-        """Safely terminates a process and all its children."""
+        """Terminate a process we started (our child, or recorded in the registry) and its children."""
         try:
             if not psutil or not psutil.pid_exists(pid):
+                return
+            if pid not in process_ownership.ours_to_kill(_owned_entries()):
+                logger.warning("[ProcessManager] kill_tree refused PID %s: not started by this process", pid)
                 return
             parent = psutil.Process(pid)
             for child in parent.children(recursive=True):

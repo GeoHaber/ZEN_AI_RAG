@@ -1,4 +1,5 @@
 # conftest.py - pytest configuration for ZenAI tests
+import os
 import sys
 import types
 import pytest
@@ -294,3 +295,34 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if item.get_closest_marker("live_server"):
             item.add_marker(skip)
+
+
+# tests/ is a package, so pytest only puts the repo root on sys.path; sibling helpers
+# (e.g. `from test_utils import ...`) need the tests directory itself.
+sys.path.insert(0, str(Path(__file__).parent))
+
+# Importing zena.py runs ui.background.start_background_gateways(), which spawns a real
+# zena_mode.server when config.system.auto_start_backend is on. Never in a default run.
+if not os.environ.get("ZENA_RUN_LIVE_SERVER_TESTS"):
+    os.environ["ZENA_NO_BACKEND_AUTOSTART"] = "1"
+
+
+@pytest.fixture(autouse=True)
+def _isolate_user_settings(tmp_path, monkeypatch):
+    """Never write the operator's data/user_settings.json (a monkey test rewrote it on 2026-11-11).
+
+    Two writers share that file: ui_flet.persistence (Flet UI) and config_system
+    (set_dark_mode, AppConfig.save for the NiceGUI UI). Both are redirected.
+    """
+    target = tmp_path / "user_settings.json"
+    try:
+        import config_system as _config_system
+
+        monkeypatch.setattr(_config_system, "_SETTINGS_PATH", target)
+    except Exception:  # silent-ok: config_system not importable, nothing can write it
+        pass
+    try:
+        import ui_flet.persistence as _persistence
+    except Exception:  # silent-ok: flet UI not importable, nothing can write it
+        return
+    monkeypatch.setattr(_persistence, "SETTINGS_FILE", target)

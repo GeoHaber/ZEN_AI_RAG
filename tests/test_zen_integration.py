@@ -2,128 +2,78 @@
 # -*- coding: utf-8 -*-
 """
 test_zen_integration.py - Verify Phase 5 Integration
-Tests that LocalLLMManager is properly integrated into ZenBrain
+Tests that LocalLLMManager is properly integrated into ZenBrain.
+
+Until 2026-11-12 every check caught its own exception and returned False, so under
+pytest none of them could fail (a returned False is ignored). They now assert;
+main() still prints a PASS/FAIL table when the file is run directly.
 """
 
 import sys
 from pathlib import Path
 
-# Add paths
-# Add project root to sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 
 def test_zen_brain_imports():
-    """Test that ZenBrain and LocalLLMManager import correctly"""
-    print("✓ Testing imports...")
-    try:
-        from zena_mode.heart_and_brain import ZenBrain, zen_brain
-        from local_llm import LocalLLMManager
+    """ZenBrain imports, and finds local_llm (shipped in dist_build/_staging)."""
+    from zena_mode import heart_and_brain
 
-        print("  ✓ ZenBrain imported successfully")
-        print("  ✓ LocalLLMManager imported successfully")
-        return True
-    except ImportError:
-        print(f"  ✗ Import failed: {e}")
-        return False
+    assert heart_and_brain.ZenBrain is not None
+    assert heart_and_brain.LocalLLMManager is not None, "local_llm not importable"
+    assert heart_and_brain.zen_brain.manager is not None
 
 
 def test_zen_brain_initialization():
-    """Test that ZenBrain initializes correctly"""
-    print("✓ Testing ZenBrain initialization...")
-    try:
-        from zena_mode.heart_and_brain import ZenBrain
-        from config_system import config
+    from zena_mode.heart_and_brain import ZenBrain
+    from config_system import config
 
-        ZenBrain(Path(config.MODEL_DIR))
-        print("  ✓ ZenBrain instance created")
-        return True
-    except Exception:
-        print(f"  ✗ Initialization failed: {e}")
-        return False
+    brain = ZenBrain(Path(config.MODEL_DIR))
+    assert brain.manager is not None and brain.status is None
 
 
 def test_zen_brain_wake_up():
-    """Test that ZenBrain can wake up and discover models"""
-    print("✓ Testing ZenBrain.wake_up()...")
-    try:
-        from zena_mode.heart_and_brain import ZenBrain
-        from config_system import config
+    """wake_up discovers models (read-only: it starts no process)."""
+    from zena_mode.heart_and_brain import ZenBrain
+    from config_system import config
 
-        brain = ZenBrain(Path(config.MODEL_DIR))
-        status = brain.wake_up()
-
-        print(f"  ✓ Wake up successful")
-        print(f"  ✓ llama.cpp ready: {status.llama_cpp_ready}")
-        print(f"  ✓ Models discovered: {status.models_discovered}")
-        if status.models:
-            print(f"  ✓ Available models: {len(status.models)}")
-            print(f"    - {status.models[0].name}")
-            pass
-        return True
-    except Exception:
-        print(f"  ✗ Wake up failed: {e}")
-        import traceback
-
-        traceback.print_exc()
-        return False
+    status = ZenBrain(Path(config.MODEL_DIR)).wake_up()
+    assert status is not None
+    assert status.models_discovered == len(status.models)
 
 
 def test_zen_brain_recommendation():
-    """Test that ZenBrain can recommend models"""
-    print("✓ Testing model recommendation...")
-    try:
-        from zena_mode.heart_and_brain import ZenBrain
-        from config_system import config
+    from zena_mode.heart_and_brain import ZenBrain
+    from config_system import config
 
-        brain = ZenBrain(Path(config.MODEL_DIR))
+    brain = ZenBrain(Path(config.MODEL_DIR))
+    brain.wake_up()
+    recommended = brain.recommend_model()
+    names = {m.filename for m in brain.status.models}
+    assert (recommended in names) if names else recommended is None
+
+
+def test_zen_brain_without_local_llm_disables_instead_of_crashing(monkeypatch):
+    """Import-time singleton: a missing local_llm must disable LLM management, not raise TypeError."""
+    import pytest
+    from zena_mode import heart_and_brain
+
+    monkeypatch.setattr(heart_and_brain, "LocalLLMManager", None)
+    brain = heart_and_brain.ZenBrain()
+    assert brain.manager is None
+    with pytest.raises(RuntimeError, match="local_llm"):
         brain.wake_up()
-
-        recommended = brain.recommend_model()
-        if recommended:
-            print(f"  ✓ Recommended model: {recommended}")
-            pass
-        else:
-            print(f"  ⚠ No models available to recommend")
-            pass
-        return True
-    except Exception:
-        print(f"  ✗ Recommendation failed: {e}")
-        return False
 
 
 def test_no_dead_code():
-    """Verify that dead code files have been deleted"""
-    print("✓ Checking for dead code...")
-    try:
-        voice_engine_path = Path(__file__).parent / "zena_mode" / "voice_engine.py"
-        exp_voice_path = Path(__file__).parent / "experimental_voice_lab"
-
-        if voice_engine_path.exists():
-            print(f"  ✗ voice_engine.py still exists: {voice_engine_path}")
-            return False
-        else:
-            print(f"  ✓ voice_engine.py deleted")
-            pass
-        if exp_voice_path.exists():
-            print(f"  ✗ experimental_voice_lab still exists: {exp_voice_path}")
-            return False
-        else:
-            print(f"  ✓ experimental_voice_lab deleted")
-            pass
-        return True
-    except Exception:
-        print(f"  ✗ Dead code check failed: {e}")
-        return False
+    """Dead code removed in Phase 5 stays removed."""
+    assert not (PROJECT_ROOT / "zena_mode" / "voice_engine.py").exists()
+    assert not (PROJECT_ROOT / "experimental_voice_lab").exists()
 
 
 def main():
-    """Main."""
-    print("\n" + "=" * 60)
-    print("PHASE 5 INTEGRATION TEST")
-    print("=" * 60 + "\n")
-
+    """Run the checks outside pytest and print a summary."""
     tests = [
         ("Imports", test_zen_brain_imports),
         ("Initialization", test_zen_brain_initialization),
@@ -131,32 +81,20 @@ def main():
         ("Recommendation", test_zen_brain_recommendation),
         ("Dead Code Cleanup", test_no_dead_code),
     ]
-
     results = []
     for name, test_func in tests:
         try:
-            result = test_func()
-            results.append((name, result))
-        except Exception:
-            print(f"✗ Test {name} crashed: {e}")
+            test_func()
+            results.append((name, True))
+        except Exception as e:  # noqa: BLE001 - report every failure kind
+            print(f"✗ {name}: {type(e).__name__}: {e}")
             results.append((name, False))
-        print()
-
-    # Summary
-    print("=" * 60)
-    print("RESULTS")
-    print("=" * 60)
-    passed = sum(1 for _, r in results if r)
-    total = len(results)
-
-    for name, result in results:
-        status = "✓ PASS" if result else "✗ FAIL"
-        print(f"{status}: {name}")
-    print(f"\n{'✓ ALL TESTS PASSED' if passed == total else f'✗ {total - passed} TESTS FAILED'}")
-    print(f"Score: {passed}/{total}\n")
-    return passed == total
+    for name, ok in results:
+        print(f"{'✓ PASS' if ok else '✗ FAIL'}: {name}")
+    passed = sum(ok for _, ok in results)
+    print(f"Score: {passed}/{len(results)}")
+    return passed == len(results)
 
 
 if __name__ == "__main__":
-    success = main()
-    sys.exit(0 if success else 1)
+    sys.exit(0 if main() else 1)

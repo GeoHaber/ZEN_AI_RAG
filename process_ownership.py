@@ -98,6 +98,26 @@ def owned_pids(entries: dict) -> set:
     return ours - protected_pids() if ours else ours
 
 
+def ours_to_kill(entries: dict) -> set:
+    """PIDs this process may stop: owned_pids(entries) plus our own live children (no older than us)."""
+    ours = owned_pids(entries)
+    if not psutil:
+        return ours
+    try:
+        me = psutil.Process(os.getpid())
+        my_ct = me.create_time()
+        children = me.children(recursive=True)
+    except (psutil.Error, OSError):
+        return ours
+    for child in children:
+        try:
+            if child.create_time() >= my_ct:
+                ours.add(child.pid)
+        except (psutil.Error, OSError):
+            continue  # exited between listing and checking: just skip it
+    return ours
+
+
 _lock_depth = threading.local()
 
 

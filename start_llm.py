@@ -134,9 +134,9 @@ _SCRIPT_DIR = Path(__file__).parent.resolve()
 _CRASH_LOG = _SCRIPT_DIR / "crash_log.txt"
 
 # --- Bootstrapping ---
-# CRITICAL: Set working directory to script folder BEFORE any other imports
-# This fixes "Open with Python" from Windows 11 File Explorer.
-os.chdir(_SCRIPT_DIR)
+# Imports resolve through sys.path, not the cwd. The chdir that fixes "Open with
+# Python" from Windows 11 File Explorer happens in __main__ only (launch_setup), so
+# importing this module (tests do) never moves the importer's working directory.
 sys.path.insert(0, str(_SCRIPT_DIR))
 # Ensure the in-tree local_llm package is discoverable
 _STAGING_DIR = _SCRIPT_DIR / "dist_build" / "_staging"
@@ -188,17 +188,24 @@ def load_launch_config():
     config = validate_paths(load_config())
     return config
 
-# --- DEBUGGING: Add File Logging (Safeguarded) ---
-try:
-    file_handler = logging.FileHandler(BASE_DIR / "startup_debug.log", mode="w", encoding="utf-8")
-    file_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    logger.addHandler(file_handler)
-    logger.setLevel(logging.DEBUG)
-except Exception as ie:
+def launch_setup():
+    """Launch-only side effects: cwd to the script folder and the startup_debug.log handler.
+
+    Called from __main__, never at import: importing start_llm used to truncate the
+    operator's startup_debug.log (mode="w") and route the shared utils logger to it at
+    DEBUG for the rest of the importing process (tests/test_process_ownership.py).
+    """
+    os.chdir(_SCRIPT_DIR)
     try:
-        print(f"[!] Warning: Could not set up file logging: {ie}")
-    except OSError:
-        pass  # No console attached, skip
+        file_handler = logging.FileHandler(BASE_DIR / "startup_debug.log", mode="w", encoding="utf-8")
+        file_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+        logger.addHandler(file_handler)
+        logger.setLevel(logging.DEBUG)
+    except Exception as ie:
+        try:
+            print(f"[!] Warning: Could not set up file logging: {ie}")
+        except OSError:
+            pass  # No console attached, skip
 
 
 def atomic_update_check():
@@ -295,6 +302,7 @@ async def main():
 
 
 if __name__ == "__main__":
+    launch_setup()
     bootstrap_dependencies()
     load_launch_config()
     import multiprocessing

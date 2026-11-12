@@ -74,6 +74,6 @@ if __name__ == "__main__":
     try:
         test_no_legacy_branding_in_codebase()
         print("✅ No legacy branding found!")
-    except Exception:
+    except Exception as e:
         print(f"❌ {e}")
         pass

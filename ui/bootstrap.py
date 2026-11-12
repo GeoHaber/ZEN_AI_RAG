@@ -100,14 +100,14 @@ def initialize_services():
     except Exception as e:
         logger.error(f"[Memory] Failed to initialize conversation memory: {e}")
 
-    # 4. Feature Detection
-    from feature_detection import get_feature_detector
+    # 4. Feature Detection (module lives in scripts/, as its tests import it)
+    from scripts.feature_detection import get_feature_detector
 
     feature_detector = get_feature_detector()
     logger.info("[Features] Feature detection complete")
 
     # 5. Cleanup Policy
-    from cleanup_policy import get_cleanup_policy
+    from scripts.cleanup_policy import get_cleanup_policy
 
     upload_cleanup = get_cleanup_policy(config.BASE_DIR / "uploads")
     logger.info("[Cleanup] Upload cleanup policy initialized")

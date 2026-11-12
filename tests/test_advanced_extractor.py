@@ -43,7 +43,7 @@ def test_bytes_routing():
         # Mocking fitz.open to see if it's called with stream
         # This is a bit complex for a quick script, let's just check filename handling
         pass
-    except Exception:
+    except Exception as e:
         print(f"❌ Routing failed: {e}")
         return
 

@@ -278,21 +278,8 @@ class TestFileUpload:
         result = extractor.extract_text("nonexistent.pdf")
         assert result == "" or result is None
 
-    def test_file_size_limits(self):
-        """Test file size validation."""
-        from security import FileValidator
-
-        # Small file should pass - API is validate_file(filename, content)
-        small_content = b"Hello" * 100
-        is_valid, error, decoded = FileValidator.validate_file("test.txt", small_content)
-        assert is_valid == True
-
-        # Large file should fail (FileValidator uses config.MAX_FILE_SIZE)
-        # Default is 10MB, let's test with 11MB
-        large_content = b"X" * (11 * 1024 * 1024)
-        is_valid, error, decoded = FileValidator.validate_file("test.txt", large_content)
-        assert not is_valid
-        assert "large" in error.lower() or "size" in error.lower()
+    # test_file_size_limits removed 2026-11-12: it exercised security.FileValidator, and
+    # security.py was deleted in c61717af (2026-02-09) with no successor module.
 
 
 # =============================================================================

@@ -36,7 +36,7 @@ def debug_index():
         for i, res in enumerate(results):
             content = res.get("text", "")[:200].replace("\n", " ")
             print(f"[{i + 1}] Score: {res.get('fusion_score', 0):.4f} | Source: {res.get('title')} | {content}...")
-    except Exception:
+    except Exception as e:
         print(f"❌ Hybrid search failed: {e}")
         pass
 

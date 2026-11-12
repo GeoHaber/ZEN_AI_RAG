@@ -26,6 +26,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from dataclasses import FrozenInstanceError
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List
@@ -1162,7 +1163,7 @@ class TestWithUI_WidgetBuilders:
                     builder(*args)
                 except (TypeError, AttributeError):
                     pass  # Expected for wrong arg count
-                except Exception:
+                except Exception as e:
                     # Unexpected crash
                     print(f"⚠️  {name}({args!r}) → {type(e).__name__}: {e}")
                     pass

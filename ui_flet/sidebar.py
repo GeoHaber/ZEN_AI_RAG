@@ -291,7 +291,7 @@ def build_theme_lang_controls(page: ft.Page, rebuild_fn):
             pass  # nosec B110 — optional locales module
         rebuild_fn()
 
-    lang_dd.on_change = on_lang_change
+    lang_dd.on_select = on_lang_change  # flet 0.80: Dropdown fires on_select; on_change is ignored
 
     return theme_icon, lang_dd
 
@@ -356,7 +356,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
             pass
         on_rebuild()
 
-    lang_dd.on_change = _change_lang
+    lang_dd.on_select = _change_lang
 
     # ── New Chat button ───────────────────────────────────────────────────
     new_chat_btn = ft.Container(
@@ -381,7 +381,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     rag_toggle = ft.Switch(
         value=state.rag_enabled,
         label="RAG",
-        label_style=ft.TextStyle(size=11, color=TH.text),
+        label_text_style=ft.TextStyle(size=11, color=TH.text),
         active_color=TH.accent,
     )
 
@@ -408,12 +408,12 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
         state.rag_pipeline_mode = e.control.value
         on_rebuild()
 
-    mode_dd.on_change = _on_mode_change
+    mode_dd.on_select = _on_mode_change
 
     council_sw = ft.Switch(
         value=state.council_mode,
         label="Council Mode",
-        label_style=ft.TextStyle(size=11, color=TH.text),
+        label_text_style=ft.TextStyle(size=11, color=TH.text),
         active_color=TH.accent2,
     )
 

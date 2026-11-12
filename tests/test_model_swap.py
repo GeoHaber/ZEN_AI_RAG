@@ -1,6 +1,10 @@
 import requests
 import time
 import logging
+import pytest
+
+# Talks to a running ZEN_AI_RAG server: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("SwapTest")

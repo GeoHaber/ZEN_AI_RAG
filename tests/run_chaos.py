@@ -16,7 +16,7 @@ def run_chaos():
 
         try:
             page.goto(url, timeout=10000)
-        except Exception:
+        except Exception as e:
             print(f"❌ App not reachable: {e}")
             return
 

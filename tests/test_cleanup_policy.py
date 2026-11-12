@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 import tempfile
 import shutil
-from cleanup_policy import UploadCleanupPolicy
+from scripts.cleanup_policy import UploadCleanupPolicy
 
 
 class TestUploadCleanupPolicy:

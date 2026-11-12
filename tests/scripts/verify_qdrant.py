@@ -65,7 +65,7 @@ if __name__ == "__main__":
     try:
         test_qdrant_flow()
         print("\n🏆 QDRANT MIGRATION VERIFIED! 🤵")
-    except Exception:
+    except Exception as e:
         print(f"❌ Verification FAILED: {e}")
         import traceback
 

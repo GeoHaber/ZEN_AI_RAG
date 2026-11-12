@@ -8,11 +8,24 @@ import time
 from nicegui import ui
 from config_system import config
 from utils import ProcessManager, is_port_active
-from zena_mode.gateway_telegram import run_gateway as run_telegram_gateway
-from zena_mode.gateway_whatsapp import run_whatsapp_gateway
 from zena_mode.auto_updater import check_for_updates, get_local_version, ModelScout
 
+# The messaging gateways need optional packages (python-telegram-bot, ...): imported
+# only when a gateway is configured, so a missing package cannot stop the UI loading.
+
 logger = logging.getLogger("ZenAI.Background")
+
+
+def run_telegram_gateway():
+    from zena_mode.gateway_telegram import run_gateway
+
+    return run_gateway()
+
+
+def run_whatsapp_gateway():
+    from zena_mode.gateway_whatsapp import run_whatsapp_gateway as _run
+
+    return _run()
 
 
 def start_backend_server():
@@ -57,8 +70,10 @@ def start_background_gateways():
     """Launch backend services and messaging gateways."""
 
     # 1. Ensure Backend API (Orchestrator) is running
-    # This is critical for Council, Voice, and System features that use the API
-    if config.system.auto_start_backend:
+    # This is critical for Council, Voice, and System features that use the API.
+    # ZENA_NO_BACKEND_AUTOSTART=1 (set for every test by tests/conftest.py) keeps an
+    # import of zena.py from spawning a real zena_mode.server.
+    if config.system.auto_start_backend and not os.environ.get("ZENA_NO_BACKEND_AUTOSTART"):
         threading.Thread(target=start_backend_server, daemon=True, name="BackendLauncher").start()
 
     # 2. Gateways

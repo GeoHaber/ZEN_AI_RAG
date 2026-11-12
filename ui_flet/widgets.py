@@ -219,7 +219,7 @@ def accent_button(
 ) -> ft.Button:
     """Primary action button with accent styling."""
     return ft.Button(
-        text=text,
+        content=text,
         on_click=on_click,
         icon=icon,
         bgcolor=color or TH.accent,

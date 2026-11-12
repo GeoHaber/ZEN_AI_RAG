@@ -44,7 +44,7 @@ def diagnose_url(url):
             elif response.status_code == 999:
                 print("💡 Suggestion: LinkedIn specific request rejection code.")
 
-    except Exception:
+    except Exception as e:
         print(f"❌ EXCEPTION: {e}")
         pass
 

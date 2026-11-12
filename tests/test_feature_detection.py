@@ -4,7 +4,7 @@ Tests for feature_detection.py
 """
 
 import pytest
-from feature_detection import FeatureDetector, get_feature_detector, is_feature_available
+from scripts.feature_detection import FeatureDetector, get_feature_detector, is_feature_available
 
 
 class TestFeatureDetector:

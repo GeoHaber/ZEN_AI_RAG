@@ -58,7 +58,7 @@ def check_efficiency():
         else:
             print("✅ Process count is within normal limits.")
 
-    except Exception:
+    except Exception as e:
         print(f"Could not run tasklist: {e}")
         pass
 

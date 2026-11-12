@@ -53,7 +53,7 @@ try:
         else:
             print("  ✓ Audio capture working!")
 
-    except Exception:
+    except Exception as e:
         print(f"  ✗ Recording failed: {e}")
         sys.exit(1)
 

@@ -78,18 +78,19 @@ ZENA_CONFIG = app_state["ZENA_CONFIG"]
 ZENA_MODE = app_state["ZENA_MODE"]
 
 
-@ui.page("/")
 def _do_nebula_page_setup():
-    """Helper: setup phase for nebula_page."""
+    """Per-client state for the "/" page: session, theme, page app_state and handlers.
 
-    # --- Modern UI Layout ---
+    The page itself is nebula_page (decorated below). An X-Ray auto-fix had moved
+    @ui.page("/") onto this helper, so "/" rendered a half page whose Settings and RAG
+    buttons called handler methods that do not exist, and nebula_page never ran.
+    """
     ui_state = UIState()
     ui_state.session_id = str(uuid.uuid4())[:8]
     logger.info(f"[Session] New client session: {ui_state.session_id}")
 
-    # Theme & App State
     setup_app_theme()
-    app_state = {
+    page_state = {
         "rag_enabled": ZENA_CONFIG.get("rag_enabled", True) if ZENA_MODE else False,
         "rag_pipeline_mode": "classic",
         "rag_last_mode": "-",
@@ -101,56 +102,26 @@ def _do_nebula_page_setup():
         "open_rag_dialog": lambda: None,  # replaced by setup_rag_dialog
     }
 
-    # Shared Services
     handlers = UIHandlers(
         ui_state=ui_state,
-        app_state=app_state,
+        app_state=page_state,
         rag_system=rag_system,
         universal_extractor=universal_extractor,
         conversation_memory=conversation_memory,
         async_backend=backend,
     )
-
-    # --- Layout ---
-    with ui.column().classes(
-        "w-full h-screen bg-gradient-to-br from-blue-50 to-gray-100 p-6 gap-4"
-    ):  # Modern background
-        with ui.row().classes("w-full items-center justify-between mb-4"):
-            ui.label("ZEN_AI_RAG Chat").classes("text-2xl font-bold text-blue-700")
-            ui.button("Settings", on_click=lambda: handlers.open_settings()).classes(
-                "bg-blue-500 text-white rounded px-4 py-2"
-            )
-
-        with ui.row().classes("w-full gap-4"):
-            ui.input("Ask anything...", on_change=handlers.handle_input).classes("w-2/3 bg-white rounded shadow")
-            ui.button("Send", on_click=handlers.handle_send).classes("bg-green-500 text-white rounded px-4 py-2")
-
-        with ui.column().classes("w-full bg-white rounded shadow p-4 mt-4"):
-            ui.label("Conversation").classes("text-lg font-semibold mb-2")
-            ui.list(handlers.get_conversation()).classes("w-full")
-
-        with ui.row().classes("w-full justify-end mt-4"):
-            ui.button("RAG Dialog", on_click=lambda: app_state["open_rag_dialog"]()).classes(
-                "bg-purple-500 text-white rounded px-4 py-2"
-            )
-
-    return app_state, handlers, ui_state
+    return page_state, handlers, ui_state
 
 
+@ui.page("/")
 async def nebula_page():
-    """Nebula page."""
+    """The NiceGUI "/" page: header, drawer, chat, dialogs (ui.layout.build_page)."""
     app_state, handlers, ui_state = _do_nebula_page_setup()
-    # --- Async Error Handling ---
-    try:
-        await handlers.async_backend.check_health()
-    except Exception as e:
-        ui.notify(f"Backend error: {str(e)}", color="negative")
 
     def on_language_change(code):
-        from settings import get_settings
-
         ui.notify(f"Switching to {code}...", color="info")
-        get_settings().save()
+        config.language.ui_language = code
+        config.save()
         ui.run_javascript("window.location.reload()")
 
     def dialog_factory():
@@ -206,7 +177,6 @@ async def nebula_page():
 
 
 # 4. Register Global Events
-register_test_endpoints()
 register_test_endpoints()
 # start_background_gateways() moved to top
 

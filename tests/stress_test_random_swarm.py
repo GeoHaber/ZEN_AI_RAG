@@ -148,7 +148,7 @@ async def main():
         try:
             await run_tier_test(n)
             print(f"\n[Tier {n}] Completed successfully.")
-        except Exception:
+        except Exception as e:
             print(f"\n[Tier {n}] FAILED: {e}")
             pass
         print("\nCooldown (10s)...")

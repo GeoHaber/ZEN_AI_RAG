@@ -186,7 +186,7 @@ async def test_chat_ui_e2e_playwright():
                 header = await page.locator("header").count()
                 print(f"  ✅ Found {sidebar} sidebars and {header} headers")
 
-            except Exception:
+            except Exception as e:
                 print(f"  ❌ Layout check failed: {e}")
                 await browser.close()
                 return False
@@ -227,7 +227,7 @@ async def test_chat_ui_e2e_playwright():
                     await browser.close()
                     return False
 
-            except Exception:
+            except Exception as e:
                 print(f"  ❌ Interaction failed: {e}")
                 await browser.close()
                 return False

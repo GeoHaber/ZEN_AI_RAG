@@ -31,7 +31,7 @@ def _settings_section(title: str, icon: str, controls: list[ft.Control]) -> ft.E
                 padding=ft.Padding.symmetric(vertical=8, horizontal=16),
             )
         ],
-        initially_expanded=False,
+        expanded=False,
     )
 
 
@@ -65,7 +65,7 @@ def build_settings_dialog(
     # ── 1. Language ───────────────────────────────────────────────────────
     lang_dd = ft.Dropdown(
         label="UI Language",
-        value="en",
+        value=state.get("language", "en"),
         width=200,
         border_color=TH.border,
         color=TH.text,
@@ -77,7 +77,7 @@ def build_settings_dialog(
             ft.dropdown.Option("hu", "Magyar"),
             ft.dropdown.Option("he", "עברית"),
         ],
-        on_change=lambda e: on_language_change(e.control.value) if on_language_change else None,
+        on_select=lambda e: on_language_change(e.control.value) if on_language_change else None,
     )
     lang_section = _settings_section(
         "Language",

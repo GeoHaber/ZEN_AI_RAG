@@ -214,14 +214,7 @@ class ProcessManager:
         try:
             if not psutil or not psutil.pid_exists(pid):
                 return
-            ours = process_ownership.owned_pids(ProcessManager._load_owned_pids())
-            try:
-                me = psutil.Process(os.getpid())
-                my_ct = me.create_time()
-                ours |= {c.pid for c in me.children(recursive=True) if c.create_time() >= my_ct}
-            except (psutil.Error, OSError):
-                pass
-            if pid not in ours:
+            if pid not in process_ownership.ours_to_kill(ProcessManager._load_owned_pids()):
                 logger.warning("[ProcessManager] kill_tree refused PID %s: not started by this process", pid)
                 return
             parent = psutil.Process(pid)

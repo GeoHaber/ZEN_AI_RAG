@@ -9,6 +9,10 @@ import numpy as np
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config_system import config
+import pytest
+
+# Talks to a running ZEN_AI_RAG server: opt in with ZENA_RUN_LIVE_SERVER_TESTS=1.
+pytestmark = pytest.mark.live_server
 
 
 async def test_voice_streaming():
@@ -57,7 +61,7 @@ async def test_voice_streaming():
 
             print("✅ Test Passed: Stream completed.")
 
-    except Exception:
+    except Exception as e:
         print(f"❌ Test Failed: {e}")
         sys.exit(1)
 

@@ -19,7 +19,7 @@ def test_tutorial_trigger():
     try:
         resp = requests.get(f"{BASE_URL}/", timeout=5)
         print(f"✅ Server is UP (Status: {resp.status_code})")
-    except Exception:
+    except Exception as e:
         print(f"❌ Server is DOWN: {e}")
         return False
 

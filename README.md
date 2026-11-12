@@ -142,7 +142,13 @@ python -m pytest tests/test_core_modules.py tests/test_enhanced_rag.py tests/tes
 
 # With coverage
 python run_tests.py --coverage
+
+# Tests that start a real server or kill real processes are skipped by default
+ZENA_RUN_LIVE_SERVER_TESTS=1 python -m pytest tests/test_consensus.py
 ```
+
+Tests marked `live_server` start real servers; they run only with
+`ZENA_RUN_LIVE_SERVER_TESTS=1`. See [docs/PROCESS_SAFETY.md](docs/PROCESS_SAFETY.md).
 
 ## Dependencies
 
@@ -156,8 +162,10 @@ python run_tests.py --coverage
 
 ## Configuration
 
-- `config.py` / `config.json` — Ports (default engine: 8001), model paths, directories
+- `config.py` / `config.json` — Ports (default engine: 8021; 8001 belongs to MARKET_AI), model paths, directories.
+  Port map and the rule that ZEN_AI_RAG only stops processes it started: [docs/PROCESS_SAFETY.md](docs/PROCESS_SAFETY.md)
 - `settings.json` — User preferences (theme, voice, RAG settings)
+- `data/user_settings.json` — UI preferences shared by the Flet and NiceGUI UIs (language, dark mode, ...)
 - `data/custom_prompts.json` — User-created prompt templates
 
 ## Code Quality — X-Ray v4 Release Review (September 2026)
@@ -190,6 +198,50 @@ gone stale while they could not run (`config_system._env_str`/`_env_int`,
 `AppConfig.external_llm`, `zena_mode.server.kill_process_tree`/`psutil` no
 longer exist; one branding check finds legacy names). `rag_core` is not
 installed in the local environments, so `zena_mode` does not import.
+
+**Repaired 2026-11-11: functions the auto-fixer split apart.** The same fixer
+had moved methods into module-level `_x_partN(self)` helpers, so classes silently
+lost them (`VoiceManager.transcribe`, `DirectoryScanner.scan`,
+`IntelligentRouter.route`, `MicrophoneHealer.auto_heal`, ...), and split UI
+builders so they lost `page`, `state` and their widgets (all of `ui_flet/`,
+`zena.py`'s drawer setup), raising NameError when used; `ui_flet/rag_panel.py`
+did not compile. Files with a clean version in history were restored from it
+(later commits were only auto-fix passes); the rest were rebuilt as single
+functions. `tests/test_split_helpers_restored.py`,
+`tests/test_ui_flet_not_mangled.py` and `tests/test_core_not_mangled.py` fail on
+the previous versions and keep it from coming back.
+
+**Repaired 2026-11-12: follow-ups from a review of those repairs.**
+
+- *NiceGUI UI (`zena.py`).* `@ui.page("/")` had been moved onto a helper, so "/"
+  rendered a half page whose Settings and RAG buttons did nothing and the real
+  page (`nebula_page`) never ran. It is back on `nebula_page`. The page, its
+  Settings dialog and `ui/bootstrap.py` read config that `AppConfig` lost with the
+  old `SettingsManager` (`config.language`, `appearance`, `ai_model`, `voice`,
+  `chat`, `system`, `external_llm`, `save()`, `reset()`, `zena_mode_enabled`,
+  `get_mgmt_url()`, `get()`); `config_system.AppConfig` has them again. Preferences
+  persist to `data/user_settings.json` next to the Flet UI's keys (API keys are
+  never written). `ui/bootstrap.py` now imports `feature_detection` and
+  `cleanup_policy` from `scripts/`, where they live, and the Telegram/WhatsApp
+  gateways are imported only when configured, so a missing optional package no
+  longer stops the page from loading. `tests/test_nicegui_page.py` guards all this.
+  Importing `zena.py` starts the backend server (`auto_start_backend`); tests set
+  `ZENA_NO_BACKEND_AUTOSTART=1` so they never spawn one.
+- *Flet UI on flet 0.80.* `Dropdown.on_change` became `on_select` (passing
+  `on_change=` crashed the Settings dialog; assigning it was a silent no-op), and
+  several constructors used argument names 0.80 rejects. The Settings dialog also
+  opened in English whatever the saved language. `tests/test_ui_flet_api.py` checks
+  every Flet constructor keyword and handler against the installed flet.
+- *Process safety.* `src/utils.py`'s `kill_tree` had no ownership check; both
+  `kill_tree`s now use `process_ownership.ours_to_kill`. No script or test may kill
+  by process scan or image name (`crash_test_scalability.py` terminated every
+  `llama-server.exe`). Importing `start_llm` no longer changes the cwd or truncates
+  `startup_debug.log`. Details: [docs/PROCESS_SAFETY.md](docs/PROCESS_SAFETY.md).
+- *Smaller.* `zena_mode/heart_and_brain.py` no longer raises at import when
+  `local_llm` is missing (it also finds the copy in `dist_build/_staging`);
+  `tests/test_zen_integration.py` asserts instead of returning `False`; the last
+  imports of the deleted `security` module are gone; tests no longer write the
+  operator's `data/user_settings.json` through either writer.
 
 ## License
 

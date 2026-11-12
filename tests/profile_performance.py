@@ -21,7 +21,7 @@ def measure(name: str, func):
         elapsed = (time.perf_counter() - start) * 1000
         print(f"✅ {name}: {elapsed:.1f}ms")
         return result, elapsed
-    except Exception:
+    except Exception as e:
         elapsed = (time.perf_counter() - start) * 1000
         print(f"❌ {name}: FAILED after {elapsed:.1f}ms - {e}")
         return None, elapsed

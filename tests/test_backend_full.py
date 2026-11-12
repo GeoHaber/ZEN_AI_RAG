@@ -112,7 +112,7 @@ def test_hub_api():
         else:
             print(f"  ❌ Hub API returned status {resp.status_code}")
             return False
-    except Exception:
+    except Exception as e:
         print(f"  ⚠️ Hub API unreachable: {e}")
         return False
 

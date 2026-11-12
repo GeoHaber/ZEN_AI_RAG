@@ -152,7 +152,7 @@ def build_quality_dashboard(page: ft.Page, state: dict) -> ft.Column:
                                 padding=10,
                             )
                         ],
-                        initially_expanded=False,
+                        expanded=False,
                     )
                 )
 

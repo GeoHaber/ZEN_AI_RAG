@@ -70,7 +70,9 @@ _docs/
 _Extra_files/
 _legacy_audit/
 _sandbox/
-docs/
+# docs/ held generated output; hand-written Markdown is tracked (README links to it)
+docs/*
+!docs/*.md
 
 # Added by cleanup
 .ruff_cache/

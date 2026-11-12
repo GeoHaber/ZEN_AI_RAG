@@ -534,7 +534,7 @@ class TestDataPersistence:
             # Try to load - might fail, but shouldn't crash hard
             rag = LocalRAG(cache_dir=cache_dir)
             rag.close()
-        except Exception:
+        except Exception as e:
             # Expected to fail, but shouldn't be an unhandled crash
             print(f"Expected failure on corrupted storage: {e}")
             pass

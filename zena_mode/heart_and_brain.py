@@ -19,13 +19,27 @@ from config_system import config, EMOJI
 from utils import safe_print, is_port_active, wait_for_port, ProcessManager
 from zena_mode.resource_detect import HardwareProfiler
 
-try:
-    from local_llm import LocalLLMManager, LocalLLMStatus
-except ImportError:
-    LocalLLMManager = None  # type: ignore[assignment,misc]
-    LocalLLMStatus = None  # type: ignore[assignment,misc]
-    import logging as _ll_log
-    _ll_log.getLogger(__name__).warning("local_llm package not found — LLM management disabled")
+def _import_local_llm():
+    """local_llm ships in dist_build/_staging; start_llm.py puts that on sys.path, other entry points may not."""
+    try:
+        from local_llm import LocalLLMManager, LocalLLMStatus
+
+        return LocalLLMManager, LocalLLMStatus
+    except ImportError:
+        staging = Path(__file__).resolve().parent.parent / "dist_build" / "_staging"
+        if staging.is_dir() and str(staging) not in sys.path:
+            sys.path.insert(1, str(staging))
+            try:
+                from local_llm import LocalLLMManager, LocalLLMStatus
+
+                return LocalLLMManager, LocalLLMStatus
+            except ImportError:
+                pass
+    logging.getLogger(__name__).warning("local_llm package not found — LLM management disabled")
+    return None, None
+
+
+LocalLLMManager, LocalLLMStatus = _import_local_llm()
 
 logger = logging.getLogger("ZenCore")
 
@@ -275,18 +289,23 @@ class ZenBrain:
     """
 
     def __init__(self, model_dir: Optional[Path] = None):
-        """Initialize the brain with unified LLM management"""
-        self.manager = LocalLLMManager(model_dir or Path(config.MODEL_DIR))
-        self.status: Optional[LocalLLMStatus] = None
+        """Initialize the brain with unified LLM management (None when local_llm is absent)."""
+        # The module-level singleton below is built at import: without local_llm this
+        # used to raise TypeError ('NoneType' object is not callable) and take every
+        # importer of heart_and_brain down instead of just disabling LLM management.
+        self.manager = LocalLLMManager(model_dir or Path(config.MODEL_DIR)) if LocalLLMManager else None
+        self.status: Optional["LocalLLMStatus"] = None
         self.selected_model: Optional[str] = None
         logger.info("[Brain] Initialized with unified LLM infrastructure")
 
-    def wake_up(self) -> LocalLLMStatus:
+    def wake_up(self) -> "LocalLLMStatus":
         """
         Initialize and discover available models.
         Returns complete status of LLM infrastructure.
         """
         logger.info("[Brain] Waking up... searching for llama-server and GGUF models")
+        if self.manager is None:
+            raise RuntimeError("local_llm is not installed; LLM management is disabled")
         try:
             self.status = self.manager.initialize(check_updates=False)
 

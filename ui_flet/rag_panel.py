@@ -363,21 +363,17 @@ def _build_folder_tab(page, state, progress, on_done):
     """Local folder scan card with file picker."""
     dir_f = themed_text_field("Directory Path", "C:\\Documents", ft.Icons.FOLDER_OPEN, expand=True)
     mf_f = num_field("Max Files", "500")
-    fp = ft.FilePicker()
-    if not any(isinstance(s, ft.FilePicker) for s in page.overlay):
-        page.overlay.append(fp)
+    # flet 0.80: FilePicker is a page service and returns the path (no on_result event)
+    fp = next((s for s in page.services if isinstance(s, ft.FilePicker)), None) or ft.FilePicker()
+    if fp not in page.services:
+        page.services.append(fp)
 
     async def pick_folder(e):
-        """Open a native folder-picker dialog."""
-        fp.get_directory_path(dialog_title="Choose folder")
-
-    def on_folder_result(e):
-        """Handle the folder-picker result and populate the path field."""
-        if e.path:
-            dir_f.value = e.path
+        """Open a native folder-picker dialog and put the chosen path in the field."""
+        path = await fp.get_directory_path(dialog_title="Choose folder")
+        if path:
+            dir_f.value = path
             page.update()
-
-    fp.on_result = on_folder_result
 
     def on_scan(e):
         """Start the folder-scan workflow."""
@@ -555,12 +551,16 @@ def build_source_config_panel(
         panel_box.controls = [panels[idx]]
         page.update()
 
+    # flet 0.80: Tabs wraps a TabBar; Tab takes label (not text)
     tabs_bar = ft.Tabs(
-        tabs=[
-            ft.Tab(text="🌐  Web"),
-            ft.Tab(text="📁  Folder"),
-            ft.Tab(text="📧  Email"),
-        ],
+        content=ft.TabBar(
+            tabs=[
+                ft.Tab(label="🌐  Web"),
+                ft.Tab(label="📁  Folder"),
+                ft.Tab(label="📧  Email"),
+            ]
+        ),
+        length=3,
         selected_index=0,
         on_change=on_tab_change,
     )
@@ -629,7 +629,7 @@ def build_data_inspector_panel(page: ft.Page, state: dict) -> ft.Column:
                         padding=10,
                     )
                 ],
-                initially_expanded=False,
+                expanded=False,
             )
         )
 

@@ -29,7 +29,7 @@ async def test_rag():
     try:
         rag = AsyncLocalRAG()
         print("✅ Pipeline Initialized")
-    except Exception:
+    except Exception as e:
         print(f"❌ Initialization Failed: {e}")
         return
 
@@ -49,7 +49,7 @@ async def test_rag():
         chunk = {"text": test_text, "title": "Secret Doc", "url": "internal://test"}
         await rag.add_chunks_async([chunk])
         print("✅ Ingestion Triggered")
-    except Exception:
+    except Exception as e:
         print(f"❌ Ingestion Failed: {e}")
         pass
     # 4. Query
@@ -72,7 +72,7 @@ async def test_rag():
         else:
             print("\n⚠️ FAILURE: Secret code NOT found in results.")
 
-    except Exception:
+    except Exception as e:
         print(f"❌ Search Failed: {e}")
         pass
     print("=" * 60)

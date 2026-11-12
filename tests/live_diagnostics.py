@@ -1,4 +1,5 @@
 import asyncio
+import json
 import httpx
 import sys
 import os
@@ -14,6 +15,8 @@ from config_system import config
 import model_manager
 from ui.registry import UI_IDS, MONKEY_TARGETS, UI_METADATA
 
+HOST = "127.0.0.1"
+
 
 async def check_service(name, url, timeout=2.0):
     """Check service."""
@@ -26,7 +29,7 @@ async def check_service(name, url, timeout=2.0):
             else:
                 print(f"⚠️ {name:15} | Warning: Status {resp.status_code} ({url})")
                 return False
-    except Exception:
+    except Exception as e:
         print(f"❌ {name:15} | Offline ({url}) - {type(e).__name__}")
         return False
 
@@ -70,7 +73,7 @@ async def run_monkey_test(backend, iterations=5):
             else:
                 print(f" ❌ RECEIVED EMPTY RESPONSE!")
                 pass
-        except Exception:
+        except Exception as e:
             print(f" ❌ ERROR DURING MONKEY TEST: {e}")
             pass
     print(f"\n🐒 Monkey Test Complete: {success_count}/{iterations} successful injections.")

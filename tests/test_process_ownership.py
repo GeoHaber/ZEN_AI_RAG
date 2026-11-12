@@ -266,7 +266,7 @@ def test_no_shipped_default_points_at_market_ai_port():
 # --- tests that start real servers or kill real processes ---------------------
 
 SPAWN_OR_KILL = re.compile(
-    r"/\s*\"start_llm\.py\"|zena_mode\.server\"|\"zena_mode\.server|taskkill|"
+    r"/\s*\"start_llm\.py\"|\"-m\",\s*\"zena_mode\.server\"|taskkill|"
     r"process_iter\([^)]*\)[\s\S]{0,400}?\.kill\(\)|psutil\.Process\([^)]*\)\.kill\(\)"
 )
 
@@ -383,23 +383,59 @@ def test_concurrent_writers_do_not_lose_entries(tmp_path):
     assert len(json.loads(reg.read_text(encoding="utf-8"))) == 6 * 30
 
 
-def test_kill_tree_refuses_a_pid_that_is_not_ours(machine, monkeypatch):
+@pytest.mark.parametrize("load", [_root_utils, _src_utils], ids=["utils.py", "src/utils.py"])
+def test_kill_tree_refuses_a_pid_that_is_not_ours(load, machine, monkeypatch):
     """kill_tree is handed Popen PIDs; a stale or mocked PID (1002-1004) must never reach a real process."""
-    utils = _root_utils(machine, monkeypatch)
-    utils.ProcessManager.kill_tree(FOREIGN_PID)
+    mod = load(machine, monkeypatch)
+    mod.ProcessManager.kill_tree(FOREIGN_PID)
     assert not _killed(machine.foreign)
 
 
-def test_kill_tree_stops_our_own_child(machine, monkeypatch):
-    utils = _root_utils(machine, monkeypatch)
+@pytest.mark.parametrize("load", [_root_utils, _src_utils], ids=["utils.py", "src/utils.py"])
+def test_kill_tree_stops_our_own_child(load, machine, monkeypatch):
+    mod = load(machine, monkeypatch)
     import psutil
 
     me = psutil.Process(os.getpid())
     me.children.side_effect = lambda recursive=False: [machine.client]
     machine.client.create_time.return_value = 2.0  # started after us
-    utils.ProcessManager.kill_tree(CLIENT_PID)
+    mod.ProcessManager.kill_tree(CLIENT_PID)
     assert _killed(machine.client)
     assert not _killed(machine.foreign)
+
+
+def test_ours_to_kill_survives_a_child_exiting_mid_check(machine):
+    """One child vanishing between children() and create_time() must not drop the other children."""
+    import psutil
+    import process_ownership
+
+    gone = _fake_proc(60010, "python.exe", 5.0, ["python"])
+    gone.create_time.side_effect = psutil.NoSuchProcess(60010)
+    me = psutil.Process(os.getpid())
+    me.children.side_effect = lambda recursive=False: [gone, machine.client]
+    machine.client.create_time.return_value = 2.0
+    ours = process_ownership.ours_to_kill({})
+    assert CLIENT_PID in ours and 60010 not in ours
+
+
+def test_importing_start_llm_keeps_cwd_and_startup_log(tmp_path):
+    """Import must not chdir the importer or truncate the operator's startup_debug.log."""
+    log = ROOT / "startup_debug.log"
+    before = log.stat().st_mtime_ns if log.exists() else None
+    env = {k: v for k, v in os.environ.items() if k != "ZENA_RUN_LIVE_SERVER_TESTS"}
+    env["ZENA_SKIP_PRUNE"] = "1"
+    code = (
+        "import os, sys; sys.path.insert(0, sys.argv[1]); cwd = os.getcwd(); import start_llm; "
+        "print('CWD_KEPT' if os.getcwd() == cwd else 'CWD_MOVED')"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", code, str(ROOT)],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL,
+    )
+    out = r.stdout + r.stderr
+    assert "CWD_KEPT" in out, out[-1500:]
+    after = log.stat().st_mtime_ns if log.exists() else None
+    assert after == before, "import truncated startup_debug.log"
 
 
 def test_importing_start_llm_installs_nothing():
@@ -417,3 +453,30 @@ def test_importing_start_llm_installs_nothing():
     assert "Checking and installing dependencies" not in out and "pip not found" not in out
     after = patched.stat().st_mtime_ns if patched.exists() else None
     assert after == before, "import rewrote requirements.txt.patched"
+
+
+_KILL_BY_SCAN = re.compile(r"process_iter\([^)]*\)[\s\S]{0,500}?\.(kill|terminate)\(\)")
+_KILL_BY_IMAGE = re.compile(r"\b(taskkill|pkill|killall)\b")
+
+
+def _kill_by_name_sites(text):
+    sites = [m for m in _KILL_BY_SCAN.finditer(text) if not re.search(r"is_owned|owned_pids", m.group(0))]
+    return sites + list(_KILL_BY_IMAGE.finditer(text))
+
+
+def test_no_script_or_test_kills_processes_it_did_not_start():
+    """Scripts run ungated under __main__ too, so a live_server mark is not enough (crash_test_scalability.clean_all)."""
+    offenders = []
+    for folder in ("tests", "scripts", "tools"):
+        for path in sorted((ROOT / folder).rglob("*.py")):
+            if path == Path(__file__):
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            offenders += [f"{path.relative_to(ROOT)}:{text[:m.start()].count(chr(10)) + 1}" for m in _kill_by_name_sites(text)]
+    assert offenders == []
+
+
+def test_kill_by_name_detector():
+    assert _kill_by_name_sites("for p in psutil.process_iter(['name']):\n    if p.info['name'] == 'x': p.terminate()")
+    assert not _kill_by_name_sites("for p in psutil.process_iter(['pid']):\n    if is_owned(p.pid, e): p.kill()")
+    assert _kill_by_name_sites('subprocess.run(["taskkill", "/IM", "llama-server.exe"])')

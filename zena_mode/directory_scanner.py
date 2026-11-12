@@ -56,7 +56,7 @@ class DirectoryScanner:
             if file_path.stat().st_size > size_limit:
                 logger.debug(f"[DirScanner] Skipping large file: {file_path}")
                 return False
-        except:
+        except OSError:  # vanished or unreadable: skip it
             return False
         
         return True

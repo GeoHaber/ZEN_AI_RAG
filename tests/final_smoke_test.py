@@ -13,7 +13,7 @@ def run_test():
     try:
         r = requests.get(ui_url, timeout=5)
         print(f"✅ UI is up (Status {r.status_code})")
-    except Exception:
+    except Exception as e:
         print(f"❌ UI is unreachable: {e}")
         sys.exit(1)
 
@@ -27,7 +27,7 @@ def run_test():
         else:
             print(f"❌ Send command failed: {r.status_code} - {r.text}")
             sys.exit(1)
-    except Exception:
+    except Exception as e:
         print(f"❌ Error sending message: {e}")
         sys.exit(1)
 
