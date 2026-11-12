@@ -18,6 +18,7 @@ Upgrades (v3.7 — Zero-Waste Cache, from TDS article):
 import os
 import time
 import hashlib
+import json
 import logging
 import threading
 import re
@@ -215,6 +216,9 @@ class SemanticCache:
                 logger.debug("%s", exc)
 
     def clear(self):
+        """Used by: LocalRAG.build_index, LocalRAG.clear_vector_index,
+        LocalRAG.delete_document_by_url.
+        """
         with self._lock:
             self._exact_cache.clear()
             self._semantic_cache.clear()
@@ -312,6 +316,7 @@ class LocalRAG:
         self.chunks = []  # Metadata cache for BM25 mapping
         self.chunk_hashes = set()  # For O(1) exact duplicate check
         self.bm25 = None
+        self.bm25_corpus: List[List[str]] = []
         self.cross_encoder = None  # Lazy loaded
         self._tokenizer_pattern = re.compile(r"\w+")
         # Romanian diacritics → base Latin for BM25 so "pat" matches "paturi", "secți" matches "sectie"
@@ -738,6 +743,7 @@ class LocalRAG:
 
         try:
             tokenized_corpus = [self._tokenize(c["text"]) for c in self.chunks]
+            self.bm25_corpus = tokenized_corpus
             self.bm25 = BM25Okapi(tokenized_corpus)
             logger.debug(f"[RAG] BM25 Index rebuilt with {len(self.chunks)} items")
             try:
@@ -747,36 +753,38 @@ class LocalRAG:
         except Exception as e:
             logger.error(f"[RAG] BM25 rebuild failed: {e}")
 
-    def _save_bm25(self):
-        """Persist BM25 index + fingerprint to disk to avoid full rebuild on every restart."""
-        import pickle
+    def _bm25_fingerprint(self) -> str:
+        """SHA-256 over the sorted chunk hashes: changes whenever the indexed chunks do."""
+        return hashlib.sha256("".join(sorted(c.get("hash", "") for c in self.chunks)).encode()).hexdigest()
 
-        bm25_path = self.cache_dir / "bm25_index.pkl"
-        fp_path = self.cache_dir / "bm25_fingerprint.txt"
-        fingerprint = hashlib.sha256("".join(sorted(c.get("hash", "") for c in self.chunks)).encode()).hexdigest()
-        with open(bm25_path, "wb") as f:
-            pickle.dump(self.bm25, f, protocol=4)
-        fp_path.write_text(fingerprint, encoding="utf-8")
-        logger.debug(f"[RAG] BM25 index persisted ({len(self.chunks)} docs, fp={fingerprint[:8]})")
+    def _save_bm25(self):
+        """Persist the tokenized BM25 corpus (JSON) so a restart skips re-tokenizing every chunk.
+
+        JSON, not pickle: unpickling executes code, and nothing authenticated the old
+        bm25_index.pkl (the fingerprint covered the chunks, not the file). Rebuilding
+        BM25Okapi from the saved tokens is one linear pass.
+        """
+        corpus_path = self.cache_dir / "bm25_corpus.json"
+        fingerprint = self._bm25_fingerprint()
+        tmp = corpus_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"fingerprint": fingerprint, "corpus": self.bm25_corpus}), encoding="utf-8")
+        tmp.replace(corpus_path)
+        logger.debug(f"[RAG] BM25 corpus persisted ({len(self.chunks)} docs, fp={fingerprint[:8]})")
 
     def _load_bm25_from_disk(self) -> bool:
-        """Load BM25 from disk if fingerprint matches current chunk hashes. Returns True if loaded."""
-        import pickle
-
-        bm25_path = self.cache_dir / "bm25_index.pkl"
-        fp_path = self.cache_dir / "bm25_fingerprint.txt"
-        if not bm25_path.exists() or not fp_path.exists():
+        """Rebuild BM25 from the saved token corpus if its fingerprint matches the current chunks."""
+        corpus_path = self.cache_dir / "bm25_corpus.json"
+        if not corpus_path.exists():
             return False
         try:
-            current_fp = hashlib.sha256("".join(sorted(c.get("hash", "") for c in self.chunks)).encode()).hexdigest()
-            saved_fp = fp_path.read_text(encoding="utf-8").strip()
-            if current_fp != saved_fp:
+            saved = json.loads(corpus_path.read_text(encoding="utf-8"))
+            corpus = saved.get("corpus")
+            if saved.get("fingerprint") != self._bm25_fingerprint() or not isinstance(corpus, list) \
+                    or len(corpus) != len(self.chunks):
                 logger.debug("[RAG] BM25 fingerprint mismatch — rebuilding from scratch.")
                 return False
-            with open(bm25_path, "rb") as f:
-                # SECURITY: pickle is used here for internal BM25 cache only.
-                # The file is integrity-checked via SHA-256 fingerprint above.
-                self.bm25 = pickle.load(f)  # noqa: S301
+            self.bm25_corpus = corpus
+            self.bm25 = BM25Okapi(corpus)
             logger.info(f"[RAG] BM25 loaded from disk ({len(self.chunks)} docs). Startup time saved!")
             return True
         except Exception as e:
@@ -1182,6 +1190,7 @@ class LocalRAG:
             return None  # No Qdrant → can't validate; fall back to version-only
 
         def _validate(fingerprint) -> bool:
+            """Passed by reference from: LocalRAG._make_chunk_validator."""
             try:
                 # If no source URLs recorded, fall back to version check only
                 if not fingerprint.source_urls:
@@ -1430,6 +1439,11 @@ class LocalRAG:
 
     @profile_execution("Hybrid Search")
     def hybrid_search(self, query: str, k: int = 5, alpha: float = 0.5, rerank: bool = True) -> List[Dict]:
+        """Used by: LocalRAG.search, generate_rag_response.
+
+        Passed by reference from: AsyncLocalRAG.hybrid_search_async,
+        generate_rag_response_async.
+        """
         if not self.chunks:
             return []
 
@@ -1602,6 +1616,7 @@ class LocalRAG:
         return True
 
     def get_stats(self) -> Dict:
+        """Used by: rag_panel.build_db_contents_panel._load."""
         if not self.qdrant:
             return {"points_count": len(self.chunks), "status": "degraded"}
         try:

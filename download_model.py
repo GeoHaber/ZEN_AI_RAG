@@ -188,6 +188,7 @@ def _install_line_logged_tqdm() -> Any:
     _Base = fd.tqdm
 
     class _LineLoggedTqdm(_Base):  # type: ignore[misc,valid-type]
+        """Not constructed directly in this repository: a base class, a type, or unused."""
         __slots__ = ("_zenai_last_log_pct", "_zenai_last_log_n")
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -198,6 +199,7 @@ def _install_line_logged_tqdm() -> Any:
             self._zenai_last_log_n = 0
 
         def update(self, n: int = 1) -> Any:
+            """Called dynamically: by name, through a table, or by a framework."""
             r = super().update(n)
             total = self.total
             n_done = int(getattr(self, "n", 0) or 0)
@@ -227,6 +229,7 @@ def _download_heartbeat() -> Iterator[threading.Event]:
     stop = threading.Event()
 
     def _run() -> None:
+        """Passed by reference from: _download_heartbeat."""
         t0 = time.monotonic()
         # First ping a bit sooner — common case: slow first chunk still shows 0%%.
         first = 30.0
@@ -268,6 +271,10 @@ def resolve_repo_and_file(args: argparse.Namespace) -> tuple[str, str]:
 
 
 def main() -> int:
+    """Used by: download_model (at import).
+
+    Effects: writes files.
+    """
     parser = argparse.ArgumentParser(
         description="Download a GGUF model for ZenAIos (llama-cpp / chat).",
         epilog=f"Default preset: {DEFAULT_PRESET}. Set MODEL_REPO_ID (+ optional MODEL_FILENAME) to override.",

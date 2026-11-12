@@ -27,6 +27,7 @@ router = APIRouter()
 
 
 class RAGChatMessage(BaseModel):
+    """Not constructed directly in this repository: a base class, a type, or unused."""
     role: str = "user"
     content: str = ""
 
@@ -44,6 +45,7 @@ class RAGChatRequest(BaseModel):
 
 
 class RAGChatResponse(BaseModel):
+    """Not constructed directly in this repository: a base class, a type, or unused."""
     id: str
     object: str = "rag.chat.completion"
     created: int

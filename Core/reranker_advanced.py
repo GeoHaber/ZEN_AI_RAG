@@ -42,6 +42,9 @@ class AdvancedReranker(_CoreAdvancedReranker):
         top_k: int = 10,
         weights: Optional[Dict[str, float]] = None,
     ) -> List[Dict[str, Any]]:
+        """Used by: enhanced_rag_service.EnhancedRAGService._execute_pipeline,
+        rag_pipeline.LocalRAG.rerank.
+        """
         if not weights:
             return super().rerank(query, chunks, top_k=top_k)
         orig = (self.W_SEMANTIC, self.W_POSITION, self.W_DENSITY, self.W_ANSWER_TYPE, self.W_SOURCE)

@@ -26,6 +26,7 @@ class BatchManager:
         self._load()
 
     def _load(self):
+        """Used by: BatchManager.__init__."""
         try:
             if self.path.exists():
                 with open(self.path, "r", encoding="utf-8") as f:
@@ -36,6 +37,10 @@ class BatchManager:
             self._jobs = {}
 
     def _save(self):
+        """Used by: BatchManager.enqueue, BatchManager.start_job._run.
+
+        Effects: writes files.
+        """
         tmp = str(self.path) + ".tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
@@ -45,6 +50,7 @@ class BatchManager:
             logger.error(f"Failed to save jobs: {e}")
 
     def enqueue(self, job_type: str, params: Dict[str, Any]) -> str:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         with self._lock:
             jid = str(uuid.uuid4())
             job = {
@@ -64,6 +70,7 @@ class BatchManager:
             return jid
 
     def list_jobs(self) -> List[Dict[str, Any]]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         with self._lock:
             return list(self._jobs.values())
 
@@ -71,6 +78,7 @@ class BatchManager:
         return self._jobs.get(jid)
 
     def start_job(self, jid: str):
+        """Used by: BatchManager.enqueue."""
         job = self._jobs.get(jid)
         if not job:
             return
@@ -78,6 +86,7 @@ class BatchManager:
             return
 
         def _run():
+            """Passed by reference from: BatchManager.start_job."""
             try:
                 job["status"] = "running"
                 job["updated_at"] = time.time()

@@ -20,11 +20,10 @@ def log(msg):
 
 
 if __name__ == "__main__":
-    if TRACE_FILE.exists():
-        try:
-            os.remove(TRACE_FILE)
-        except Exception:
-            pass
+    try:
+        TRACE_FILE.write_text("", encoding="utf-8")  # start a fresh trace (truncate, no delete)
+    except OSError:
+        pass
 
     log("🚀 DIAGNOSTIC STARTUP INITIATED")
     log(f"Current Directory: {os.getcwd()}")

@@ -116,6 +116,7 @@ def latency_percentiles(
     n = len(s)
 
     def _pct(p: float) -> float:
+        """Used by: latency_percentiles."""
         idx = int(math.ceil(p / 100.0 * n)) - 1
         return s[max(0, min(idx, n - 1))]
 

@@ -5,7 +5,7 @@
 
 zena_flet.py was the original Flet UI.  It has been superseded by app.py
 which uses the shared UIBackend protocol and has full feature parity with
-the NiceGUI frontend (zena.py).
+the NiceGUI frontend (zena.py, retired 2026-11-12 to legacy/nicegui_ui/).
 
 To migrate, simply run::
 

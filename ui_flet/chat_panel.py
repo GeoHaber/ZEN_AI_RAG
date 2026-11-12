@@ -453,11 +453,13 @@ def build_chat_panel_v2(
         messages_list.controls = [_chat_bubble(m) for m in history]
     else:
         def _on_chip_initial(text):
+            """Passed by reference from: build_chat_panel_v2."""
             query_field.value = text
             _on_send(None)
         messages_list.controls = [_welcome_message(on_chip_click=_on_chip_initial)]
 
     async def _send_message(query: str):
+        """Passed by reference from: build_chat_panel_v2._on_send."""
         if not query or not query.strip():
             return
         user_msg = {"role": "user", "content": query}
@@ -493,6 +495,7 @@ def build_chat_panel_v2(
             page.update()
 
     async def _send_council(query: str):
+        """Passed by reference from: build_chat_panel_v2._on_send."""
         user_msg = {"role": "user", "content": f"[Council] {query}"}
         state.messages.append(user_msg)
         messages_list.controls.append(_chat_bubble(user_msg))
@@ -521,6 +524,10 @@ def build_chat_panel_v2(
             page.update()
 
     def _on_send(e):
+        """Used by: build_chat_panel_v2._on_chip_initial.
+
+        Passed by reference from: build_chat_panel_v2.
+        """
         text = query_field.value
         if not text or not text.strip():
             return
@@ -534,8 +541,10 @@ def build_chat_panel_v2(
     query_field.on_submit = _on_send
 
     def on_clear(e):
+        """Passed by reference from: build_chat_panel_v2."""
         state.messages.clear()
         def _on_chip_reset(text):
+            """Passed by reference from: build_chat_panel_v2.on_clear."""
             query_field.value = text
             _on_send(None)
         messages_list.controls = [_welcome_message(on_chip_click=_on_chip_reset)]

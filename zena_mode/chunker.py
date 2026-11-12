@@ -17,12 +17,16 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class Chunk:
+    """Created by: TextChunker._recursive_chunk_wrapper,
+    TextChunker.semantic_split.
+    """
     text: str
     metadata: Dict = field(default_factory=dict)
     chunk_index: int = 0
     hash: str = ""
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.hash:
             self.hash = hashlib.sha256(self.text.encode()).hexdigest()
 
@@ -243,6 +247,7 @@ class HierarchicalChunk:
     metadata: Dict = field(default_factory=dict)
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.parent_id:
             self.parent_id = hashlib.sha256(self.parent_text.encode()).hexdigest()
         if not self.chunk_id:

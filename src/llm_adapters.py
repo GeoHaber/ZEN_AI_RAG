@@ -65,6 +65,7 @@ class LLMResponse:
     success: bool = True
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.timestamp:
             self.timestamp = datetime.now().isoformat()
 

@@ -12,11 +12,17 @@ WORK_DIR = "build"
 
 
 def clean_build_dirs():
-    """Wipe previous build artifacts."""
-    if os.path.exists(DIST_DIR):
-        shutil.rmtree(DIST_DIR)
-    if os.path.exists(WORK_DIR):
-        shutil.rmtree(WORK_DIR)
+    """Wipe previous build artifacts (only real folders under the current directory)."""
+    root = Path.cwd().resolve()
+    for name in (DIST_DIR, WORK_DIR):
+        target = Path(name)
+        if not target.exists():
+            continue
+        # A symlink or junction would make rmtree delete whatever it points at.
+        if target.is_symlink() or os.path.isjunction(target) or not target.resolve().is_relative_to(root):
+            print(f"[build] refusing to delete {target}: link or outside {root}")
+            continue
+        shutil.rmtree(target)
 
 
 def _do_build_setup():
@@ -26,7 +32,6 @@ def _do_build_setup():
 
     # Define imports to force include
     hidden_imports = [
-        "nicegui",
         "uvicorn",
         "fastapi",
         "starlette",
@@ -55,19 +60,12 @@ def _do_build_setup():
     for hidden in hidden_imports:
         args.append(f"--hidden-import={hidden}")
 
-    # Add Data (NiceGUI Assets)
     return args
 
 
 def build():
     """Build."""
     args = _do_build_setup()
-    # NiceGUI needs its static and template files
-    import nicegui
-
-    nicegui_path = Path(nicegui.__file__).parent
-    args.append(f"--add-data={nicegui_path}{os.pathsep}nicegui")
-
     # Add UI folder
     args.append(f"--add-data=ui{os.pathsep}ui")
 

@@ -14,12 +14,16 @@ def build_gateways_panel(page: ft.Page, state, backend=None) -> ft.Container:
     log_view = ft.ListView(controls=[], expand=True, spacing=4, auto_scroll=True)
 
     def _log(msg: str):
+        """Used by: build_gateways_panel._toggle_telegram,
+        build_gateways_panel._toggle_whatsapp.
+        """
         log_view.controls.append(ft.Text(msg, size=11, color=TH.dim))
         if len(log_view.controls) > 200:
             log_view.controls = log_view.controls[-100:]
         page.update()
 
     async def _toggle_telegram(e):
+        """Passed by reference from: build_gateways_panel."""
         enabled = e.control.value
         if hasattr(state, "telegram_enabled"):
             state.telegram_enabled = enabled
@@ -43,6 +47,7 @@ def build_gateways_panel(page: ft.Page, state, backend=None) -> ft.Container:
         page.update()
 
     async def _toggle_whatsapp(e):
+        """Passed by reference from: build_gateways_panel."""
         enabled = e.control.value
         if hasattr(state, "whatsapp_enabled"):
             state.whatsapp_enabled = enabled

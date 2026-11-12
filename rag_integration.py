@@ -62,6 +62,7 @@ class _MockRAG:
         self.docs: List[Dict[str, Any]] = []
 
     async def upload_document(self, path: str, collection: str = "default"):
+        """Used by: RAGIntegration.upload_document."""
         try:
             p = Path(path)
             text = p.read_text(encoding="utf-8") if p.exists() else str(path)
@@ -71,6 +72,7 @@ class _MockRAG:
         return True, f"Mock indexed: {path}"
 
     async def search_context(self, query: str, collection: str = "default", top_k: int = 3, **kwargs):
+        """Used by: RAGIntegration.search_context."""
         q = query.lower()
         results = []
         for d in self.docs:
@@ -97,6 +99,7 @@ class _MockRAG:
         return results[:top_k]
 
     def format_context_for_llm(self, results, max_tokens=2000):
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         if not results:
             return ""
         parts, total = [], 0
@@ -159,6 +162,7 @@ class RAGIntegration:
         collection_name: str = "default",
         metadata: Optional[dict] = None,
     ) -> Tuple[bool, str]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.initialized:
             return False, "RAG manager not initialized"
         try:
@@ -190,6 +194,7 @@ class RAGIntegration:
         top_k: int = 3,
         score_threshold: float = 0.5,
     ) -> List[dict]:
+        """Used by: RAGIntegration.query_context."""
         if not self.initialized or not self.rag_manager:
             return []
         try:
@@ -279,6 +284,7 @@ class RAGIntegration:
         return "\n\n".join(parts), results
 
     def format_context_for_llm(self, results: List[dict], max_tokens: int = 12000) -> str:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         if not results:
             return ""
         parts, total = [], 0
@@ -302,17 +308,20 @@ class RAGIntegration:
         }
 
     def list_documents(self, collection_name: Optional[str] = None) -> List[dict]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if collection_name:
             return self.collections.get(collection_name, [])
         return self.documents
 
     def clear_collection(self, collection_name: str) -> bool:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         self.collections[collection_name] = []
         return True
 
     # ─── Private helpers ─────────────────────────────────
 
     def _track(self, fp: Path, collection_name: str, metadata: Optional[dict]) -> None:
+        """Used by: RAGIntegration.upload_document."""
         info = {
             "name": fp.name,
             "path": str(fp),
@@ -342,6 +351,7 @@ async def get_rag() -> RAGIntegration:
 if __name__ == "__main__":
 
     async def _test():
+        """Used by: rag_integration (at import)."""
         rag = await get_rag()
         print(f"RAG Stats: {rag.get_stats()}")
 

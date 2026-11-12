@@ -59,6 +59,7 @@ app = Flask(__name__)
 
 @app.route('/shared-ui/<path:filename>')
 def shared_ui_route(filename):
+    """Called dynamically: by name, through a table, or by a framework."""
     from flask import send_from_directory
     shared_dir = Path(__file__).parent.parent / "zen_core_libs" / "zen_core_libs" / "ui"
     return send_from_directory(str(shared_dir), filename)
@@ -121,6 +122,7 @@ _ACTIVE_PIPELINES_FILE = Path("active_pipelines.json")
 
 
 def _load_active_pipelines() -> list[str]:
+    """Used by: chat_compare, get_pipelines."""
     if _ACTIVE_PIPELINES_FILE.exists():
         try:
             with open(_ACTIVE_PIPELINES_FILE, "r", encoding="utf-8") as f:
@@ -132,6 +134,10 @@ def _load_active_pipelines() -> list[str]:
 
 
 def _save_active_pipelines(ids: list[str]):
+    """Used by: set_active_pipelines.
+
+    Effects: writes files.
+    """
     with open(_ACTIVE_PIPELINES_FILE, "w", encoding="utf-8") as f:
         json.dump(ids, f)
 
@@ -158,6 +164,7 @@ def _pipeline_retrieve(pid: str, query: str, k: int = 5):
     if cfg.get("use_hyde"):
         llm = _get_llm_settings()
         def _llm_gen(prompt):
+            """Passed by reference from: _pipeline_retrieve."""
             try:
                 api_url = llm["base_url"].rstrip("/") + "/chat/completions"
                 resp = http_requests.post(api_url, 
@@ -273,6 +280,10 @@ def _load_llm_config() -> dict:
 
 
 def _save_llm_config(cfg: dict):
+    """Used by: llm_start._start, set_llm_config.
+
+    Effects: writes files.
+    """
     with open(LLM_CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
 
@@ -295,6 +306,7 @@ _crawl_cancel = threading.Event()
 # ── site list persistence ────────────────────────────────────────────────
 
 def _load_sites() -> list[dict]:
+    """Used by: add_site, get_sites, remove_site, start_crawl and 1 more."""
     if SITES_FILE.exists():
         try:
             with open(SITES_FILE, "r", encoding="utf-8") as f:
@@ -305,6 +317,10 @@ def _load_sites() -> list[dict]:
 
 
 def _save_sites(sites: list[dict]):
+    """Used by: add_site, remove_site, start_crawl._run.
+
+    Effects: writes files.
+    """
     with open(SITES_FILE, "w", encoding="utf-8") as f:
         json.dump(sites, f, ensure_ascii=False, indent=2)
 
@@ -313,6 +329,7 @@ def _save_sites(sites: list[dict]):
 
 @app.get("/")
 def ui():
+    """Called dynamically: by name, through a table, or by a framework."""
     resp = make_response(render_template("index.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
@@ -327,6 +344,7 @@ def get_sites():
 
 @app.post("/api/sites")
 def add_site():
+    """Called dynamically: by name, through a table, or by a framework."""
     data = request.get_json(force=True)
     url = (data.get("url") or "").strip()
     if not url:
@@ -365,6 +383,7 @@ def add_site():
 
 @app.delete("/api/sites")
 def remove_site():
+    """Called dynamically: by name, through a table, or by a framework."""
     data = request.get_json(force=True)
     url = data.get("url", "").strip()
     sites = _load_sites()
@@ -377,6 +396,7 @@ def remove_site():
 
 @app.get("/api/pipelines")
 def get_pipelines():
+    """Called dynamically: by name, through a table, or by a framework."""
     active = _load_active_pipelines()
     return jsonify([
         {
@@ -393,6 +413,7 @@ def get_pipelines():
 
 @app.post("/api/pipelines/active")
 def set_active_pipelines():
+    """Called dynamically: by name, through a table, or by a framework."""
     data = request.get_json(force=True)
     ids = [pid for pid in data.get("pipelines", []) if pid in PIPELINE_PRESETS]
     if not ids:
@@ -419,6 +440,7 @@ def start_crawl():
         sites = [s for s in sites if target_url in s["url"] or s["url"] in target_url]
 
     def _run():
+        """Passed by reference from: start_crawl."""
         try:
             all_sites = _load_sites()  # reload for update
             for site in sites:
@@ -435,6 +457,7 @@ def start_crawl():
 
                 # Live progress callback — updates page count as pages are fetched
                 def _on_page(cr, _p=prog):
+                    """Passed by reference from: start_crawl._run."""
                     if not cr.error:
                         _p["pages"] = _p.get("pages", 0) + 1
 
@@ -527,6 +550,7 @@ def cancel_crawl():
 
 @app.post("/api/search")
 def search():
+    """Called dynamically: by name, through a table, or by a framework."""
     data = request.get_json(force=True)
     query = (data.get("query") or "").strip()
     if not query:
@@ -595,6 +619,7 @@ def search():
 
 @app.get("/api/stats")
 def stats():
+    """Called dynamically: by name, through a table, or by a framework."""
     base = INDEX.stats
     base["reranker"] = RERANKER.get_stats()
     base["cache"] = SEARCH_CACHE.get_stats()
@@ -604,6 +629,7 @@ def stats():
 
 @app.post("/api/clear")
 def clear_index():
+    """Called dynamically: by name, through a table, or by a framework."""
     INDEX.clear()
     SEARCH_CACHE.invalidate()
     METRICS.reset()
@@ -662,6 +688,7 @@ def models_download():
     filename = data.get("filename")
 
     def generate():
+        """Used by: models_download."""
         if catalog_id:
             gen = MODEL_HUB.download_catalog(catalog_id)
         elif repo_id and filename:
@@ -771,6 +798,7 @@ def llm_start():
         model_path = default["path"]
 
     def _start():
+        """Passed by reference from: llm_start."""
         try:
             LLAMA.start(
                 model_path,
@@ -813,6 +841,7 @@ def llm_status():
 # --- Website Health Grader ---
 @app.get("/api/sites/grade")
 def grade_site():
+    """Called dynamically: by name, through a table, or by a framework."""
     url = request.args.get("url")
     if not url:
         return jsonify({"error": "url required"}), 400
@@ -855,6 +884,7 @@ def get_llm_config():
 
 @app.post("/api/llm/config")
 def set_llm_config():
+    """Called dynamically: by name, through a table, or by a framework."""
     data = request.get_json(force=True)
     cfg = _load_llm_config()
     for key in ("base_url", "api_key", "model", "system_prompt"):
@@ -1053,6 +1083,7 @@ def chat():
     rag_timing["history_sent"] = len(trimmed_messages)
 
     def generate():
+        """Used by: chat."""
         full_response = []   # collect for hallucination check
         try:
             if "gemini" in llm["model"].lower():
@@ -1191,6 +1222,7 @@ def chat_compare():
     q = queue_mod.Queue()
 
     def _worker(pid):
+        """Passed by reference from: chat_compare."""
         pd = pipeline_data[pid]
         full_text = []
         t0 = time.monotonic()
@@ -1251,6 +1283,7 @@ def chat_compare():
         threading.Thread(target=_worker, args=(pid,), daemon=True).start()
 
     def generate():
+        """Used by: chat_compare."""
         done = 0
         total = len(active_ids)
         deadline = time.monotonic() + 180  # 3-minute total timeout

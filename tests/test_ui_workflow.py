@@ -589,7 +589,7 @@ class TestFullWorkflow:
 
         # 3. Build prompt
         user_message = "Please review this code"
-        full_prompt = f"{attachment_text}\n\nUser: {user_message}"
+        full_prompt = "\n\n".join([attachment_text, "User: " + user_message])
 
         # 4. Check prompt size
         assert len(full_prompt) > 1000

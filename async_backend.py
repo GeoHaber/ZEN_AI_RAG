@@ -64,12 +64,18 @@ class AsyncZenAIBackend:
     # --- Context manager for connection pooling ---
 
     async def __aenter__(self):
+        """Only tests use it (6): nothing in the application calls it.
+
+        Raises: ImportError.
+        Effects: uses the network.
+        """
         if httpx is None:
             raise ImportError("httpx is required for AsyncZenAIBackend (pip install httpx)")
         self.client = httpx.AsyncClient(timeout=60.0)
         return self
 
     async def __aexit__(self, *exc):
+        """Only tests use it (6): nothing in the application calls it."""
         if self.client:
             await self.client.aclose()
             self.client = None

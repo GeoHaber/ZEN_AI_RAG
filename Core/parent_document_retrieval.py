@@ -38,6 +38,7 @@ class ParentChunk:
     children: List[Dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.chunk_id:
             self.chunk_id = hashlib.sha256(
                 self.text[:200].encode()

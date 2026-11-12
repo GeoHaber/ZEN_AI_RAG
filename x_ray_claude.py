@@ -138,6 +138,7 @@ class Severity:
 
     @staticmethod
     def icon(level: str) -> str:
+        """Used by: main, print_duplicate_report, print_smell_report."""
         icons = Severity._ICONS_UNICODE if UNICODE_OK else Severity._ICONS_ASCII
         return icons.get(level, "?")
 
@@ -305,6 +306,7 @@ def _compute_nesting_depth(node: ast.AST) -> int:
     max_depth = 0
 
     def _walk(n, depth):
+        """Used by: _compute_nesting_depth."""
         nonlocal max_depth
         nesting_types = (ast.If, ast.For, ast.While, ast.Try, ast.With, ast.ExceptHandler)
         for child in ast.iter_child_nodes(n):
@@ -533,6 +535,10 @@ class LLMHelper:
         return self._available
 
     def _ensure_loaded(self):
+        """Used by: LLMHelper.query_sync.
+
+        Raises: RuntimeError.
+        """
         if self._adapter is not None:
             return
         if not self.available:
@@ -607,6 +613,7 @@ class LLMHelper:
         import asyncio
 
         async def _run():
+            """Used by: LLMHelper.query_sync."""
             text = ""
             async for chunk in self._adapter.query(prompt, max_tokens=max_tokens, temperature=temperature):
                 text += chunk
@@ -671,6 +678,7 @@ class CodeSmellDetector:
         return self.smells
 
     def _check_function(self, func: FunctionRecord):
+        """Used by: CodeSmellDetector.detect."""
         t = self.thresholds
 
         # Long function
@@ -836,6 +844,7 @@ class CodeSmellDetector:
             )
 
     def _check_class(self, cls: ClassRecord):
+        """Used by: CodeSmellDetector.detect."""
         t = self.thresholds
 
         # God class (too many methods)
@@ -1081,12 +1090,14 @@ class DuplicateFinder:
         parent: Dict[str, str] = {}
 
         def find_root(x):
+            """Used by: DuplicateFinder.find, DuplicateFinder.find.union."""
             while parent.get(x, x) != x:
                 parent[x] = parent.get(parent[x], parent[x])
                 x = parent[x]
             return x
 
         def union(a, b):
+            """Used by: DuplicateFinder.find."""
             ra, rb = find_root(a), find_root(b)
             if ra != rb:
                 parent[ra] = rb
@@ -1994,6 +2005,7 @@ def build_json_report(
 
 
 def parse_args():
+    """Used by: main."""
     p = argparse.ArgumentParser(
         prog="X_RAY_Claude",
         description="Smart AI-Powered Code Analyzer (X-Ray 4.0)",
@@ -2043,6 +2055,10 @@ def parse_args():
 
 
 def main():
+    """Used by: x_ray_claude (at import).
+
+    Effects: writes files.
+    """
     args = parse_args()
     print(BANNER)
 

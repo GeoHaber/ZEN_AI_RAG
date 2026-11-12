@@ -41,9 +41,11 @@ class MockAsyncBackend:
         return ["mock-model.gguf"]
 
     async def download_model(self, repo_id: str, filename: str) -> bool:
+        """Called dynamically: by name, through a table, or by a framework."""
         logger.info(f"[MockBackend] download_model({repo_id}, {filename}) — no-op")
         return True
 
     async def set_active_model(self, model_name: str) -> bool:
+        """Called dynamically: by name, through a table, or by a framework."""
         logger.info(f"[MockBackend] set_active_model({model_name}) — no-op")
         return True

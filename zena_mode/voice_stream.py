@@ -105,6 +105,7 @@ class VoiceStreamHandler:
             file_log("<<< PAYLOAD SENT.")
 
     def _cleanup(self, websocket):
+        """Used by: VoiceStreamHandler.handle_client."""
         if websocket in self.clients:
             del self.clients[websocket]
         file_log(f"[Voice] Client disconnected: {id(websocket)}")

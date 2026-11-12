@@ -156,6 +156,7 @@ def _extract_terms_from_indexed_text(text: str, max_terms: int = 8) -> List[str]
 
     # Exclude pure numbers and percentages — keep only labels with letters
     def is_label(s: str) -> bool:
+        """Used by: _extract_terms_from_indexed_text."""
         if not s or len(s) < 2 or len(s) > 60:
             return False
         s_clean = s.strip()
@@ -192,6 +193,7 @@ def _parse_markdown_tables(text: str) -> List[List[Dict[str, str]]]:
         return []
 
     def row_cells(line: str) -> List[str]:
+        """Used by: _parse_markdown_tables."""
         parts = line.split("|")
         if len(parts) < 2:
             return []
@@ -341,6 +343,7 @@ class _MockRAG:
         self.docs: List[dict] = []
 
     async def upload_document(self, path: str, collection: str = "default"):
+        """Used by: RAGIntegration.upload_document."""
         try:
             text = Path(path).read_text(encoding="utf-8") if Path(path).exists() else str(path)
         except Exception:
@@ -349,6 +352,7 @@ class _MockRAG:
         return True, f"Indexed: {path}"
 
     async def search_context(self, query: str, collection: str = "default", top_k: int = 3, **kw):
+        """Used by: RAGIntegration.search_context."""
         q = query.lower()
         scored = []
         for d in self.docs:
@@ -477,6 +481,7 @@ class RAGIntegration:
         collection_name: str = "default",
         metadata: Optional[dict] = None,
     ) -> Tuple[bool, str]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.initialized:
             return False, "RAG not initialised"
 
@@ -686,6 +691,7 @@ class RAGIntegration:
         use_hybrid: bool = True,
         alpha: float = 0.5,
     ) -> List[dict]:
+        """Used by: RAGIntegration.query_context."""
         if not self.initialized or (self.rag_manager is None and not self._mem_docs):
             return []
 
@@ -721,6 +727,7 @@ class RAGIntegration:
             import math
 
             def _normalise_score(r: dict) -> float:
+                """Used by: RAGIntegration.search_context."""
                 if "rerank_score" in r:
                     # Sigmoid normalises cross-encoder logits to 0-1
                     return 1.0 / (1.0 + math.exp(-r["rerank_score"]))
@@ -831,6 +838,7 @@ class RAGIntegration:
         import math
 
         def _norm_score(r: dict) -> float:
+            """Used by: RAGIntegration.search._raw_to_result."""
             if r.get("rerank_score") is not None:
                 return 1.0 / (1.0 + math.exp(-r["rerank_score"]))
             if r.get("score") is not None:
@@ -838,6 +846,7 @@ class RAGIntegration:
             return min((r.get("fusion_score") or 0) * 60, 1.0)
 
         def _raw_to_result(r: dict) -> dict:
+            """Used by: RAGIntegration.search."""
             res = {
                 "text": r.get("text", ""),
                 "url": r.get("url"),
@@ -1073,6 +1082,7 @@ class RAGIntegration:
         return stats
 
     def clear_collection(self, collection_name: str) -> bool:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         self.collections[collection_name] = []
         self._mem_docs = [d for d in self._mem_docs if d.get("collection") != collection_name]
         return True
@@ -1091,6 +1101,7 @@ class RAGIntegration:
         return ok
 
     def list_documents(self, collection_name: Optional[str] = None) -> List[dict]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if collection_name:
             return self.collections.get(collection_name, [])
         return self.documents

@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 def _default_cache_dir() -> Path:
+    """Used by: LocalRAGv2.__init__."""
     try:
         from config_system import config
 
@@ -42,6 +43,7 @@ def _normalize_score(score: float, *, mode: str) -> float:
 
 
 def _token_overlap_score(query: str, text: str) -> float:
+    """Used by: LocalRAGv2.rerank."""
     q_terms = {t for t in query.lower().split() if len(t) >= 2}
     if not q_terms:
         return 0.0
@@ -192,6 +194,7 @@ class LocalRAGv2:
         return added
 
     def _format_results(self, results: List[Any], *, mode: str) -> List[Dict[str, Any]]:
+        """Used by: LocalRAGv2.hybrid_search, LocalRAGv2.search."""
         formatted: List[Dict[str, Any]] = []
         for r in results:
             norm = _normalize_score(r.score, mode=mode)
@@ -317,6 +320,7 @@ class LocalRAGv2:
             self._index._fts.close()
 
     def __del__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             self.close()
         except Exception:

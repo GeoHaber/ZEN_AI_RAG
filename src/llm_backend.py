@@ -285,8 +285,8 @@ def call_llm(provider: str, model: str, api_key: str, messages: List[Dict]) -> s
     """
     Synchronous wrapper for backward compatibility with existing code.
 
-    This is called from Streamlit app.py. It runs the async backend
-    in a thread to avoid event loop conflicts.
+    Synchronous callers (e.g. medical_scenarios/run_queries_report.py) use it; it
+    runs the async backend in a thread to avoid event loop conflicts.
 
     Args:
         provider: Provider name (like "llama.cpp", "Ollama", "OpenAI", "Claude", "Gemini")
@@ -325,6 +325,7 @@ def call_llm(provider: str, model: str, api_key: str, messages: List[Dict]) -> s
         """Run async code in a new thread with its own event loop"""
 
         async def _run():
+            """Used by: call_llm._run_in_thread."""
             response = await backend.call_llm(
                 provider=provider_full,
                 model=model,

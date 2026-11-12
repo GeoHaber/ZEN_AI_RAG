@@ -121,5 +121,6 @@ class SwarmTuner:
 
 
 async def run_auto_tune(arb):
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     tuner = SwarmTuner(arb.endpoints)
     return await tuner.find_optimal_n()

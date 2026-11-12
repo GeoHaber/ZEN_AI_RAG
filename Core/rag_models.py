@@ -33,6 +33,10 @@ class ChunkPayload(BaseModel):
     @field_validator("text")
     @classmethod
     def text_not_blank(cls, v: str) -> str:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Raises: ValueError.
+        """
         if not v.strip():
             raise ValueError("Chunk text must not be blank")
         return v.strip()
@@ -56,6 +60,10 @@ class RAGSearchResult(BaseModel):
     @field_validator("text")
     @classmethod
     def text_not_blank(cls, v: str) -> str:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Raises: ValueError.
+        """
         if not v.strip():
             raise ValueError("SearchResult text must not be blank")
         return v.strip()
@@ -63,6 +71,7 @@ class RAGSearchResult(BaseModel):
     @field_validator("score", "rerank_score", "fusion_score", mode="before")
     @classmethod
     def coerce_float(cls, v: Any) -> Optional[float]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if v is None:
             return None
         try:

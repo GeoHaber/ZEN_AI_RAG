@@ -107,10 +107,11 @@ class VoiceService:
             logger.info("[TTS] Download complete.")
         except Exception as e:
             logger.error(f"[TTS] Download failed: {e}")
-            if onnx_file.exists():
-                onnx_file.unlink()
-            if json_file.exists():
-                json_file.unlink()
+            # Remove only the half-downloaded files, and only inside the voice model folder.
+            models_root = onnx_file.parent.resolve()
+            for partial in (onnx_file, json_file):
+                if partial.exists() and partial.resolve().is_relative_to(models_root):
+                    partial.unlink()
             raise
 
         return onnx_file, json_file

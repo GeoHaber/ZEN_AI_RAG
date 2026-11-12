@@ -33,6 +33,10 @@ _mlx_vlm_load_config = None
 
 
 def _ensure_mlx():
+    """Used by: MLXAdapter._load_model.
+
+    Raises: RuntimeError.
+    """
     global _mlx_load, _mlx_stream_generate
     if _mlx_load is not None:
         return
@@ -51,6 +55,10 @@ def _ensure_mlx():
 
 
 def _ensure_mlx_vlm():
+    """Used by: MLXAdapter._load_model.
+
+    Raises: RuntimeError.
+    """
     global _mlx_vlm_load, _mlx_vlm_generate, _mlx_vlm_apply_chat_template, _mlx_vlm_load_config
     if _mlx_vlm_load is not None:
         return
@@ -172,6 +180,7 @@ def discover_mlx_models(models_dir: Optional[Path] = None) -> List[Dict[str, Any
 
     # Prefer known text-only first, then others (e.g. Qwen3.5-0.8B-MLX-4bit)
     def sort_key(item: Dict[str, Any]) -> tuple:
+        """Passed by reference from: discover_mlx_models."""
         name_lower = item["name"].lower()
         return (0 if name_lower in _KNOWN_TEXT_ONLY_MLX else 1, item["name"])
 
@@ -208,6 +217,7 @@ class MLXAdapter(BaseLLMAdapter):
         self._resolve_model_path()
 
     def _resolve_model_path(self) -> None:
+        """Used by: MLXAdapter.__init__."""
         if not self.model_name:
             # Auto-select first discovered model
             if self._available_models:
@@ -233,6 +243,10 @@ class MLXAdapter(BaseLLMAdapter):
         logger.warning(f"[MLX] Model not found: {self.model_name}")
 
     def _load_model(self) -> None:
+        """Used by: MLXAdapter.query, MLXAdapter.validate.
+
+        Raises: RuntimeError.
+        """
         if self._model is not None and (self._tokenizer is not None or (self._is_vlm and self._processor is not None)):
             return
         if not self._model_path:
@@ -313,6 +327,7 @@ class MLXAdapter(BaseLLMAdapter):
         if self._is_vlm:
             # VLM path: text-only chat via mlx-vlm (num_images=0)
             def _vlm_generate():
+                """Passed by reference from: MLXAdapter.query."""
                 try:
                     formatted = _mlx_vlm_apply_chat_template(self._processor, self._vlm_config, prompt, num_images=0)
                     result = _mlx_vlm_generate(
@@ -338,6 +353,7 @@ class MLXAdapter(BaseLLMAdapter):
         sentinel = object()
 
         def _produce():
+            """Passed by reference from: MLXAdapter.query."""
             try:
                 # Only pass params that mlx_lm stream_generate forwards (temp/top_p can cause "unexpected keyword argument 'temp'" in generate_step)
                 for part in _mlx_stream_generate(
@@ -398,6 +414,9 @@ class MLXAdapter(BaseLLMAdapter):
             yield chunk
 
     async def validate(self) -> bool:
+        """Used by: llm_backend.LLMBackend.stream_llm,
+        llm_backend.LLMBackend.validate_provider.
+        """
         try:
             self._load_model()
             if self._is_vlm:
@@ -407,6 +426,9 @@ class MLXAdapter(BaseLLMAdapter):
             return False
 
     async def close(self) -> None:
+        """Used by: llm_backend.LLMBackend.stream_llm,
+        llm_backend.LLMBackend.validate_provider.
+        """
         self._model = None
         self._tokenizer = None
         self._processor = None

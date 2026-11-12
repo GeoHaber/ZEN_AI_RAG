@@ -45,22 +45,35 @@ class TestAutoUpdater(unittest.TestCase):
         self.assertEqual(update_info["tag"], "b4100")
 
     def test_binary_swap_simulation(self):
-        """Ensure the swap logic creates a backup and replaces the file."""
+        """The swap backs up the current binary and moves the new one into place."""
+        import tempfile
+        from pathlib import Path
         from zena_mode.auto_updater import perform_swap
 
-        # Patch both os and Path
-        with (
-            patch("os.rename") as mock_rename,
-            patch("os.path.exists", return_value=True),
-            patch("pathlib.Path.exists", return_value=True),
-            patch("pathlib.Path.unlink"),
-        ):
-            perform_swap(target_path="bin/llama-server.exe", new_path="temp/new_bin.exe")
+        with tempfile.TemporaryDirectory() as d:
+            target, new = Path(d) / "llama-server.exe", Path(d) / "new_bin.exe"
+            target.write_text("v1")
+            new.write_text("v2")
+            perform_swap(target_path=str(target), new_path=str(new))
+            self.assertEqual(target.read_text(), "v2")
+            self.assertEqual((Path(d) / "llama-server.bak").read_text(), "v1")
+            self.assertFalse(new.exists())
 
-            # Should have renamed current to .bak and new to current
-            self.assertEqual(mock_rename.call_count, 2)
-            # 1. Rename current -> .bak
-            # 2. Rename new -> current
+    def test_second_swap_keeps_the_first_backup(self):
+        """A backup is never deleted to make room for another (it may be the only working copy)."""
+        import tempfile
+        from pathlib import Path
+        from zena_mode.auto_updater import perform_swap
+
+        with tempfile.TemporaryDirectory() as d:
+            target, new = Path(d) / "llama-server.exe", Path(d) / "new_bin.exe"
+            target.write_text("v1")
+            for version in ("v2", "v3"):
+                new.write_text(version)
+                perform_swap(target_path=str(target), new_path=str(new))
+            self.assertEqual(target.read_text(), "v3")
+            self.assertEqual((Path(d) / "llama-server.bak").read_text(), "v1")
+            self.assertEqual((Path(d) / "llama-server.bak2").read_text(), "v2")
 
 
 if __name__ == "__main__":

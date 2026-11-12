@@ -39,12 +39,12 @@ class TestExternalLLMSettings:
         settings = ExternalLLMSettings()
 
         # Set API keys
-        settings.anthropic_api_key = "sk-ant-test123"
+        settings.anthropic_api_key = "test-anthropic-key-123"
         settings.google_api_key = "AIza-test456"
         settings.xai_api_key = "xai-test789"
 
         # Verify storage
-        assert settings.anthropic_api_key == "sk-ant-test123"
+        assert settings.anthropic_api_key == "test-anthropic-key-123"
         assert settings.google_api_key == "AIza-test456"
         assert settings.xai_api_key == "xai-test789"
 
@@ -124,8 +124,8 @@ class TestExternalLLMUIComponents:
 
         # API keys should be stored as plain strings
         # (UI handles masking via password=True)
-        settings.anthropic_api_key = "sk-ant-secret123"
-        assert settings.anthropic_api_key == "sk-ant-secret123"
+        settings.anthropic_api_key = "test-anthropic-secret-123"
+        assert settings.anthropic_api_key == "test-anthropic-secret-123"
 
     def test_model_dropdown_options(self):
         """Test that model dropdown has correct options."""
@@ -169,7 +169,7 @@ class TestExternalLLMIntegration:
         import os
 
         settings = ExternalLLMSettings()
-        settings.anthropic_api_key = "sk-ant-test123"
+        settings.anthropic_api_key = "test-anthropic-key-123"
         settings.google_api_key = "AIza-test456"
         settings.xai_api_key = "xai-test789"
 
@@ -179,7 +179,7 @@ class TestExternalLLMIntegration:
         os.environ["XAI_API_KEY"] = settings.xai_api_key
 
         # Verify they're set
-        assert os.getenv("ANTHROPIC_API_KEY") == "sk-ant-test123"
+        assert os.getenv("ANTHROPIC_API_KEY") == "test-anthropic-key-123"
         assert os.getenv("GOOGLE_API_KEY") == "AIza-test456"
         assert os.getenv("XAI_API_KEY") == "xai-test789"
 

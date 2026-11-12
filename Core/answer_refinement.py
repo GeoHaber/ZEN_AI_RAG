@@ -200,6 +200,7 @@ class AnswerRefinementEngine:
         )
 
     def _consistency_prompt(self, answer: str, context: str, contradictions: List[str]) -> str:
+        """Used by: AnswerRefinementEngine.refine."""
         issues = "\n".join(f"  - {c}" for c in contradictions)
         return (
             "The answer below has internal contradictions:\n"

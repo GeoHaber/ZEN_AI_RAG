@@ -65,6 +65,7 @@ def download_model_async(repo_id: str, filename: str):
     """Download a model file in a background thread."""
 
     def _download():
+        """Passed by reference from: download_model_async."""
         try:
             from huggingface_hub import hf_hub_download
             logger.info(f"Downloading {filename} from {repo_id}...")

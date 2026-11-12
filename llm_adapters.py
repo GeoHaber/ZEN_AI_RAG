@@ -70,6 +70,7 @@ class LLMResponse:
     success: bool = True
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.timestamp:
             self.timestamp = datetime.now().isoformat()
 
@@ -122,6 +123,9 @@ class LocalLlamaAdapter(BaseLLMAdapter):
             logger.debug(f"[LLM] FIFO adapter not available: {exc}")
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.adapter:
             try:
                 async for chunk in self.adapter.query(request):
@@ -170,6 +174,9 @@ class LocalLlamaAdapter(BaseLLMAdapter):
             yield f"Error: {exc}"
 
     async def validate(self) -> bool:
+        """Used by: llm_backend.LLMBackend.stream_llm,
+        llm_backend.LLMBackend.validate_provider.
+        """
         if self.adapter:
             try:
                 return await self.adapter.validate()
@@ -195,6 +202,9 @@ class OllamaAdapter(BaseLLMAdapter):
         self.endpoint = endpoint
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.client is None:
             yield "Error: httpx not installed"
             return
@@ -224,6 +234,9 @@ class OllamaAdapter(BaseLLMAdapter):
             yield f"Error: {exc}"
 
     async def validate(self) -> bool:
+        """Used by: llm_backend.LLMBackend.stream_llm,
+        llm_backend.LLMBackend.validate_provider.
+        """
         if self.client is None:
             return False
         try:
@@ -245,6 +258,9 @@ class OpenAIAdapter(BaseLLMAdapter):
         self.endpoint = "https://api.openai.com/v1"
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.client is None:
             yield "Error: httpx not installed"
             return
@@ -287,6 +303,9 @@ class OpenAIAdapter(BaseLLMAdapter):
             yield f"Error: {exc}"
 
     async def validate(self) -> bool:
+        """Used by: llm_backend.LLMBackend.stream_llm,
+        llm_backend.LLMBackend.validate_provider.
+        """
         if not self.api_key or self.client is None:
             return False
         try:
@@ -311,6 +330,9 @@ class AnthropicAdapter(BaseLLMAdapter):
         self.endpoint = "https://api.anthropic.com/v1"
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.client is None:
             yield "Error: httpx not installed"
             return
@@ -363,6 +385,9 @@ class HuggingFaceAdapter(BaseLLMAdapter):
         self.endpoint = "https://api-inference.huggingface.co/models"
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.client is None:
             yield "Error: httpx not installed"
             return
@@ -404,6 +429,9 @@ class GeminiAdapter(BaseLLMAdapter):
         self.endpoint = "https://generativelanguage.googleapis.com/v1beta"
 
     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:
+        """Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,
+        x_ray_claude.LLMHelper.query_sync._run.
+        """
         if self.client is None:
             yield "Error: httpx not installed"
             return

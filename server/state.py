@@ -40,10 +40,12 @@ class ResponseCache:
         self._misses = 0
 
     def _make_key(self, messages: List[dict], temperature: float, max_tokens: int) -> str:
+        """Used by: ResponseCache.get, ResponseCache.put."""
         raw = json.dumps(messages, sort_keys=True) + f"|{temperature}|{max_tokens}"
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
     def get(self, messages: List[dict], temperature: float, max_tokens: int) -> Optional[str]:
+        """Called dynamically: by name, through a table, or by a framework."""
         key = self._make_key(messages, temperature, max_tokens)
         if key in self._cache:
             self._hits += 1
@@ -64,6 +66,7 @@ class ResponseCache:
             self._cache.popitem(last=False)
 
     def stats(self) -> dict:
+        """Called dynamically: by name, through a table, or by a framework."""
         total = self._hits + self._misses
         return {
             "size": len(self._cache),
@@ -74,6 +77,7 @@ class ResponseCache:
         }
 
     def clear(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         self._cache.clear()
         self._hits = 0
         self._misses = 0
@@ -207,6 +211,7 @@ class SwapTracker:
         swap_time_ms: float,
         trigger: str = "manual",
     ):
+        """Called dynamically: by name, through a table, or by a framework."""
         self._events.append(
             {
                 "from_model": from_model,
@@ -221,11 +226,13 @@ class SwapTracker:
         self._total_downtime_ms += swap_time_ms
 
     def history(self, last_n: int = 20) -> List[Dict[str, Any]]:
+        """Called dynamically: by name, through a table, or by a framework."""
         events = list(self._events)
         events.reverse()
         return events[:last_n]
 
     def stats(self) -> Dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self._events:
             return {
                 "total_swaps": 0,
@@ -253,6 +260,7 @@ class SwapTracker:
         }
 
     def estimate_swap_cost_ms(self) -> float:
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self._events:
             return 0.0
         recent = list(self._events)[-10:]

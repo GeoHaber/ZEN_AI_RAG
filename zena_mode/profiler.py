@@ -44,6 +44,7 @@ class PerformanceMonitor:
         logger.debug(f"[Trace:{trace_id}] {message}")
 
     def add_metric(self, key: str, value: float):
+        """Called dynamically: by name, through a table, or by a framework."""
         if key not in self.metrics:
             return
 

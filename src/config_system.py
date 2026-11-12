@@ -80,6 +80,7 @@ class ConfigAdapter:
     @property
     def rag(self):
         class RAGConfig:
+            """Created by: ConfigAdapter.rag."""
             embedding_model = Config.EMBEDDING_MODEL
             embedding_model_path = getattr(Config, "RAG_EMBEDDING_MODEL_PATH", None)
             reranker_model_path = getattr(Config, "RAG_RERANKER_MODEL_PATH", None)
@@ -100,6 +101,7 @@ class ConfigAdapter:
     @property
     def embedding_config(self):
         class EmbeddingConfig:
+            """Created by: ConfigAdapter.embedding_config."""
             MODELS = {
                 "balanced": Config.EMBEDDING_MODEL,
                 "fast": "paraphrase-multilingual-MiniLM-L12-v2",

@@ -63,6 +63,7 @@ class FeedbackCollector:
         return entry
 
     def _update_model_stats(self, entry: Dict[str, Any]) -> None:
+        """Used by: FeedbackCollector.submit."""
         model = entry["model"]
         if model not in self._model_stats:
             self._model_stats[model] = {

@@ -187,7 +187,11 @@ def move_pattern(pattern, dest_dir):
 
 def cleanup_pycache():
     """Remove __pycache__ directories."""
+    root = ROOT.resolve()
     for pycache in ROOT.rglob("__pycache__"):
+        # never follow a symlink/junction out of the tree
+        if pycache.is_symlink() or os.path.isjunction(pycache) or not pycache.resolve().is_relative_to(root):
+            continue
         try:
             shutil.rmtree(pycache)
             print(f"{Colors.GREEN}[DELETE]{Colors.END} {pycache.relative_to(ROOT)}/")

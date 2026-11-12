@@ -476,6 +476,7 @@ if __name__ == "__main__":
 
     # Test queries
     async def test_router():
+        """Used by: scripts.intelligent_router (at import)."""
         test_queries = [
             "How do I start the LLM?",
             "What is SWARM_ENABLED?",

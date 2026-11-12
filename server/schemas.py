@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 
 class ChatMessage(BaseModel):
+    """Created by: chat.completions, rag_chat.rag_chat."""
     role: str = "user"
     content: str = ""
 

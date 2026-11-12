@@ -62,6 +62,10 @@ class ProcessingStats:
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
     def increment(self, category: str, count: int = 1):
+        """Used by: UniversalExtractor._extract_pdf_parallel,
+        UniversalExtractor._process_pdf_page,
+        _UniversalExtractorBase._process_image.
+        """
         with self._lock:
             current = getattr(self, category, 0)
             setattr(self, category, current + count)

@@ -52,6 +52,11 @@ class ConcreteBackend:
     # ── Lazy initialisers ─────────────────────────────────────────────────
 
     def _get_rag_system(self):
+        """Used by: ConcreteBackend._get_enhanced_rag, ConcreteBackend.build_index,
+        ConcreteBackend.chat, ConcreteBackend.health and 7 more.
+
+        Effects: writes files.
+        """
         if self._rag_system is None:
             try:
                 from zena_mode import LocalRAG
@@ -65,6 +70,11 @@ class ConcreteBackend:
         return self._rag_system
 
     def _get_conversation_memory(self):
+        """Used by: ConcreteBackend.build_context, ConcreteBackend.chat,
+        ConcreteBackend.save_message.
+
+        Effects: writes files.
+        """
         if self._conversation_memory is None:
             try:
                 from zena_mode import ConversationMemory
@@ -80,6 +90,7 @@ class ConcreteBackend:
         return self._conversation_memory
 
     def _get_extractor(self):
+        """Used by: ConcreteBackend.extract_text, ConcreteBackend.scan_folder."""
         if self._universal_extractor is None:
             try:
                 from zena_mode.universal_extractor import UniversalExtractor
@@ -121,11 +132,16 @@ class ConcreteBackend:
                     return {}
 
             def retrieve_fn(query, top_k=5):
+                """Passed by reference from: ConcreteBackend._get_enhanced_rag."""
                 if hasattr(rag, "hybrid_search"):
                     return rag.hybrid_search(query, k=top_k, alpha=0.5)
                 return rag.search(query, k=top_k)
 
             def generate_fn(query, chunks):
+                """Passed by reference from: ConcreteBackend._get_enhanced_rag.
+
+                Effects: uses the network.
+                """
                 import requests
 
                 context = "\n\n".join(
@@ -152,6 +168,10 @@ class ConcreteBackend:
                 return resp.json()["choices"][0]["message"]["content"]
 
             def llm_fn(prompt):
+                """Passed by reference from: ConcreteBackend._get_enhanced_rag.
+
+                Effects: uses the network.
+                """
                 import requests
 
                 resp = requests.post(
@@ -195,6 +215,7 @@ class ConcreteBackend:
         return self._enhanced_rag_service
 
     def _get_async_backend(self):
+        """Used by: ConcreteBackend.chat, ConcreteBackend.chat_stream."""
         if self._async_backend is None:
             try:
                 from async_backend import AsyncZenAIBackend
@@ -222,6 +243,7 @@ class ConcreteBackend:
         rag_mode: str = "enhanced",
         streaming: bool = False,
     ) -> RAGResult:
+        """Called dynamically: by name, through a table, or by a framework."""
         t0 = time.perf_counter()
         result = RAGResult()
 
@@ -337,6 +359,7 @@ class ConcreteBackend:
         rag_enabled: bool = True,
         rag_mode: str = "enhanced",
     ) -> AsyncIterator[str]:
+        """Called dynamically: by name, through a table, or by a framework."""
         backend = self._get_async_backend()
         if not backend:
             yield "No LLM backend available."
@@ -350,6 +373,10 @@ class ConcreteBackend:
     async def council_chat(
         self, prompt: str, *, mode: str = "council"
     ) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             from config_system import config
@@ -367,6 +394,7 @@ class ConcreteBackend:
     # ── RAG Scanning ─────────────────────────────────────────────────────
 
     async def scan_web(self, url: str, *, max_pages: int = 10) -> ScanResult:
+        """Called dynamically: by name, through a table, or by a framework."""
         t0 = time.perf_counter()
         try:
             from zena_mode.website_scraper import WebsiteScraper
@@ -394,6 +422,7 @@ class ConcreteBackend:
             return ScanResult()
 
     async def scan_folder(self, path: str, *, max_files: int = 500) -> ScanResult:
+        """Called dynamically: by name, through a table, or by a framework."""
         t0 = time.perf_counter()
         try:
             extractor = self._get_extractor()
@@ -423,6 +452,7 @@ class ConcreteBackend:
     async def scan_email(
         self, path_or_config: str, *, mode: str = "local"
     ) -> ScanResult:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         t0 = time.perf_counter()
         try:
             from zena_mode.email_ingestor import EmailIngestor
@@ -448,6 +478,7 @@ class ConcreteBackend:
             return ScanResult()
 
     async def build_index(self, documents: list[str]) -> None:
+        """Called dynamically: by name, through a table, or by a framework."""
         rag = self._get_rag_system()
         if rag:
             await asyncio.to_thread(rag.build_index, documents)
@@ -457,6 +488,7 @@ class ConcreteBackend:
     async def rag_search(
         self, query: str, *, top_k: int = 5, alpha: float = 0.5
     ) -> list[dict[str, Any]]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         rag = self._get_rag_system()
         if not rag:
             return []
@@ -470,6 +502,7 @@ class ConcreteBackend:
             return []
 
     async def rag_stats(self) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework."""
         rag = self._get_rag_system()
         if not rag:
             return {"chunks": 0, "sources": 0}
@@ -480,6 +513,7 @@ class ConcreteBackend:
             return {"chunks": 0}
 
     async def rag_cleanup(self) -> dict[str, Any]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         try:
             ConflictDetector = _safe_import("Core.conflict_detector", "ConflictDetector")
             if ConflictDetector is None:
@@ -497,6 +531,7 @@ class ConcreteBackend:
             return {"error": str(exc)}
 
     async def rag_dedup(self) -> dict[str, Any]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         try:
             ContentDeduplicator = _safe_import(
                 "Core.deduplication", "ContentDeduplicator"
@@ -518,6 +553,7 @@ class ConcreteBackend:
     # ── Models ────────────────────────────────────────────────────────────
 
     async def list_models(self) -> list[ModelInfo]:
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             from config_system import config
 
@@ -537,6 +573,10 @@ class ConcreteBackend:
         return []
 
     async def load_model(self, filename: str) -> bool:
+        """Nothing in this repository refers to it: an entry point, public API, or unused.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             resp = requests.post(
@@ -551,6 +591,10 @@ class ConcreteBackend:
     async def download_model(
         self, repo_id: str, filename: str
     ) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             resp = requests.post(
@@ -565,6 +609,10 @@ class ConcreteBackend:
     # ── Voice ─────────────────────────────────────────────────────────────
 
     async def speak(self, text: str) -> dict[str, Any]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             resp = requests.post(
@@ -577,6 +625,10 @@ class ConcreteBackend:
             return {"error": str(exc)}
 
     async def voice_devices(self) -> list[dict[str, Any]]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             resp = requests.get(
@@ -589,6 +641,10 @@ class ConcreteBackend:
     # ── Health & Diagnostics ──────────────────────────────────────────────
 
     async def health(self) -> HealthStatus:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Effects: uses the network.
+        """
         status = HealthStatus()
         try:
             import requests
@@ -634,6 +690,10 @@ class ConcreteBackend:
         return status
 
     async def benchmark(self) -> dict[str, Any]:
+        """Nothing in this repository refers to it: an entry point, public API, or unused.
+
+        Effects: uses the network.
+        """
         try:
             import requests
             from config_system import config
@@ -679,6 +739,7 @@ class ConcreteBackend:
     async def save_message(
         self, role: str, content: str, *, session_id: str = ""
     ) -> None:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         mem = self._get_conversation_memory()
         if mem:
             try:
@@ -689,6 +750,7 @@ class ConcreteBackend:
     async def build_context(
         self, prompt: str, *, session_id: str = ""
     ) -> str:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         mem = self._get_conversation_memory()
         if mem:
             try:
@@ -700,6 +762,7 @@ class ConcreteBackend:
     # ── Evaluation & Cache ────────────────────────────────────────────────
 
     async def cache_stats(self) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             SemanticCache = _safe_import("Core.semantic_cache", "SemanticCache")
             if SemanticCache:
@@ -710,6 +773,7 @@ class ConcreteBackend:
         return {"hits": 0, "misses": 0}
 
     async def eval_stats(self) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             AnswerEvaluator = _safe_import("Core.evaluation", "AnswerEvaluator")
             if AnswerEvaluator:
@@ -722,6 +786,7 @@ class ConcreteBackend:
     # ── Background Services ───────────────────────────────────────────────
 
     async def start_gateways(self) -> dict[str, bool]:
+        """Called dynamically: by name, through a table, or by a framework."""
         result: dict[str, bool] = {"telegram": False, "whatsapp": False}
         try:
             from config_system import config
@@ -754,6 +819,7 @@ class ConcreteBackend:
         return result
 
     async def check_updates(self) -> dict[str, Any]:
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             from zena_mode.auto_updater import check_for_updates
 
@@ -764,6 +830,7 @@ class ConcreteBackend:
     # ── File Extraction ───────────────────────────────────────────────────
 
     async def extract_text(self, data: bytes, filename: str) -> str:
+        """Called dynamically: by name, through a table, or by a framework."""
         extractor = self._get_extractor()
         if extractor:
             try:

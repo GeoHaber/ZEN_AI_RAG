@@ -60,10 +60,12 @@ class GuardMetrics:
         self._request_profiles: Deque[Dict[str, Any]] = deque(maxlen=max_profiles)
 
     def record_call(self):
+        """Only tests use it (3): nothing in the application calls it."""
         with self._lock:
             self.total_guarded_calls += 1
 
     def record_success(self, elapsed_ms: float, rss_delta_mb: float, profile: Dict[str, Any]):
+        """Only tests use it (2): nothing in the application calls it."""
         with self._lock:
             self.total_inference_ms += elapsed_ms
             if elapsed_ms < self.fastest_ms:
@@ -76,20 +78,24 @@ class GuardMetrics:
             self._request_profiles.append(profile)
 
     def record_crash(self, report_dict: Dict[str, Any]):
+        """Only tests use it (1): nothing in the application calls it."""
         with self._lock:
             self.total_crashes += 1
             self._crash_history.append(report_dict)
 
     def get_crash_history(self) -> List[Dict[str, Any]]:
+        """Only tests use it (1): nothing in the application calls it."""
         with self._lock:
             return list(reversed(self._crash_history))
 
     def get_request_profiles(self, last_n: int = 20) -> List[Dict[str, Any]]:
+        """Called dynamically: by name, through a table, or by a framework."""
         with self._lock:
             items = list(reversed(self._request_profiles))
             return items[:last_n]
 
     def get_stats(self) -> Dict[str, Any]:
+        """Only tests use it (3): nothing in the application calls it."""
         with self._lock:
             n = self.total_guarded_calls
             avg_ms = self.total_inference_ms / n if n > 0 else 0
@@ -230,6 +236,7 @@ def get_memory_snapshot() -> Dict[str, Any]:
 # =========================================================================
 
 def _get_fifo_state(adapter) -> Optional[Dict[str, Any]]:
+    """Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success."""
     try:
         inner = getattr(adapter, "adapter", adapter)
         if hasattr(inner, "get_stats"):
@@ -245,6 +252,7 @@ def _get_fifo_state(adapter) -> Optional[Dict[str, Any]]:
 
 
 def _get_llm_state(adapter) -> Optional[Dict[str, Any]]:
+    """Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success."""
     try:
         inner = getattr(adapter, "adapter", adapter)
         llm = getattr(type(inner), "_shared_llm", getattr(inner, "_shared_llm", None))
@@ -269,6 +277,7 @@ def _get_llm_state(adapter) -> Optional[Dict[str, Any]]:
 
 
 def _get_thread_state() -> Dict[str, Any]:
+    """Used by: InferenceGuard._handle_crash."""
     threads = threading.enumerate()
     return {
         "active_count": len(threads),
@@ -401,16 +410,22 @@ class InferenceGuard:
         self._phase = "pre_inference"
 
     def set_request_info(self, info: Dict[str, Any]):
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         self.request_info = info
 
     def mark(self, name: str):
+        """Called dynamically: by name, through a table, or by a framework."""
         if self.start_time:
             self.checkpoints[name] = round(time.time() - self.start_time, 4)
 
     def phase(self, name: str):
+        """Called dynamically: by name, through a table, or by a framework."""
         self._phase = name
 
     async def __aenter__(self):
+        """Used by: inference_guard.decorator.wrapper,
+        inference_guard_generator.decorator.wrapper.
+        """
         _metrics.record_call()
         self.start_time = time.time()
         self.mem_before = MemorySnapshot()
@@ -418,6 +433,9 @@ class InferenceGuard:
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
+        """Used by: inference_guard.decorator.wrapper,
+        inference_guard_generator.decorator.wrapper.
+        """
         elapsed = time.time() - self.start_time if self.start_time else 0
         if exc_type is None:
             self._handle_success(elapsed)
@@ -426,6 +444,7 @@ class InferenceGuard:
         return False
 
     def _handle_success(self, elapsed: float):
+        """Used by: InferenceGuard.__aexit__."""
         mem_after = MemorySnapshot()
         delta = mem_after.delta(self.mem_before)
         rss_delta = delta.get("rss_delta_mb", 0)
@@ -464,6 +483,7 @@ class InferenceGuard:
             )
 
     def _handle_crash(self, elapsed: float, exc_type, exc_val):
+        """Used by: InferenceGuard.__aexit__."""
         mem_after = MemorySnapshot()
         report = CrashReport(
             operation=self.operation,
@@ -508,8 +528,10 @@ class InferenceGuard:
 def inference_guard(operation: str = "inference", *, get_adapter=None):
     """Decorator wrapping an async function with crash diagnostics."""
     def decorator(fn: Callable):
+        """Passed by reference from: inference_guard."""
         @functools.wraps(fn)
         async def wrapper(*args, **kwargs):
+            """Passed by reference from: inference_guard.decorator."""
             adapter = get_adapter() if get_adapter else None
             async with InferenceGuard(operation, adapter=adapter):
                 return await fn(*args, **kwargs)
@@ -520,8 +542,10 @@ def inference_guard(operation: str = "inference", *, get_adapter=None):
 def inference_guard_generator(operation: str = "inference", *, get_adapter=None):
     """Decorator for async generators (streaming endpoints)."""
     def decorator(fn: Callable):
+        """Passed by reference from: inference_guard_generator."""
         @functools.wraps(fn)
         async def wrapper(*args, **kwargs):
+            """Passed by reference from: inference_guard_generator.decorator."""
             adapter = get_adapter() if get_adapter else None
             guard = InferenceGuard(operation, adapter=adapter)
             await guard.__aenter__()

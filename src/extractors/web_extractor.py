@@ -104,6 +104,7 @@ class WebScanner:
         page_callback: Optional[Callable[[str, Dict], None]] = None,
         completed_items: List[str] = None,
     ) -> Tuple[str, List[Dict], List[Dict]]:
+        """Used by: content_extractor.scan_web."""
         visited = set()
         queue = [start_url]
         base_domain = urlparse(start_url).netloc
@@ -202,6 +203,10 @@ class WebScanner:
         return "\n\n".join(all_text), all_images[:500], all_sources
 
     def _fetch_with_retry(self, url: str) -> Optional[str]:
+        """Used by: WebScanner.scan.
+
+        Effects: uses the network.
+        """
         for attempt in range(self.max_retries + 1):
             try:
                 r = requests.get(url, timeout=self.timeout, headers={"User-Agent": self.user_agent})
@@ -220,6 +225,7 @@ class WebScanner:
         return None
 
     def _extract_images(self, soup: BeautifulSoup, page_url: str) -> List[Dict]:
+        """Used by: WebScanner.scan."""
         if RUST_AVAILABLE and extract_images_rust:
             try:
                 return extract_images_rust(str(soup), page_url)
@@ -242,6 +248,7 @@ class WebScanner:
         return images
 
     def _normalize_link(self, href: str, current_url: str, base_domain: str) -> Optional[str]:
+        """Used by: WebScanner.scan."""
         if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
             return None
         href = urljoin(current_url, href)

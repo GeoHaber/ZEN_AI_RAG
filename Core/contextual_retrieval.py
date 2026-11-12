@@ -39,6 +39,7 @@ class ContextualizedChunk:
     context_hash: str = ""
 
     def __post_init__(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if not self.context_hash:
             self.context_hash = hashlib.sha256(
                 self.contextualized_text.encode()

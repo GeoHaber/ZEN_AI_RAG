@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def build_data_status_bar(page: ft.Page, state: AppState, on_rebuild) -> ft.Container:
+    """Used by: app._build_main_content."""
     n_sources = len(state.rag_sources)
     n_msgs = len(state.messages)
     name = state.rag_source_name or "—"
@@ -70,6 +71,7 @@ def _metric_chip(value: str, label: str) -> ft.Container:
 
 
 def build_data_tab(state: AppState) -> ft.Container:
+    """Used by: app (at import)."""
     sources = state.rag_sources
     if not sources:
         return ft.Container(
@@ -108,6 +110,7 @@ def build_data_tab(state: AppState) -> ft.Container:
 
 
 def build_analytics_tab(state: AppState) -> ft.Container:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     n_sources = len(state.rag_sources)
     n_msgs = len(state.messages)
     n_user = len([m for m in state.messages if m.get("role") == "user"])
@@ -174,6 +177,7 @@ def build_db_panel(page: ft.Page, state: AppState) -> ft.Container:
     results = ft.ListView(controls=[], expand=True, spacing=4)
 
     async def _load():
+        """Passed by reference from: build_db_panel."""
         try:
             rag = services.rag_integration
             if not rag:
@@ -211,10 +215,12 @@ def build_db_panel(page: ft.Page, state: AppState) -> ft.Container:
 
 
 def build_cleanup_panel(page: ft.Page, state: AppState) -> ft.Container:
+    """Used by: app (at import)."""
     status_text = ft.Text("", size=12, color=TH.dim)
     results = ft.ListView(controls=[], expand=True, spacing=4)
 
     async def on_run(e):
+        """Passed by reference from: build_cleanup_panel."""
         status_text.value = "Scanning..."
         results.controls.clear()
         page.update()
@@ -265,9 +271,11 @@ def build_cleanup_panel(page: ft.Page, state: AppState) -> ft.Container:
 
 
 def build_cache_panel(page: ft.Page, state: AppState) -> ft.Container:
+    """Used by: app (at import)."""
     info = ft.Text("Loading...", size=12, color=TH.dim)
 
     async def _load():
+        """Passed by reference from: build_cache_panel."""
         try:
             from Core.semantic_cache import SemanticCache
 
@@ -303,6 +311,7 @@ def build_cache_panel(page: ft.Page, state: AppState) -> ft.Container:
 
 
 def build_eval_panel(page: ft.Page, state: AppState) -> ft.Container:
+    """Used by: app (at import)."""
     n_turns = len([m for m in state.messages if m.get("role") == "assistant"])
     return ft.Container(
         content=ft.Column(
@@ -325,10 +334,12 @@ def build_eval_panel(page: ft.Page, state: AppState) -> ft.Container:
 
 
 def build_dedup_panel(page: ft.Page, state: AppState) -> ft.Container:
+    """Used by: app (at import)."""
     status_text = ft.Text("", size=12, color=TH.dim)
     results = ft.ListView(controls=[], expand=True, spacing=4)
 
     async def on_run(e):
+        """Passed by reference from: build_dedup_panel."""
         status_text.value = "Scanning..."
         results.controls.clear()
         page.update()

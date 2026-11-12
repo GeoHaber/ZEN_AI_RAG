@@ -81,11 +81,13 @@ async def prometheus_metrics():
     lines = []
 
     def _counter(name, help_text, value):
+        """Used by: prometheus_metrics."""
         lines.append(f"# HELP {name} {help_text}")
         lines.append(f"# TYPE {name} counter")
         lines.append(f"{name} {value}")
 
     def _gauge(name, help_text, value):
+        """Used by: prometheus_metrics."""
         lines.append(f"# HELP {name} {help_text}")
         lines.append(f"# TYPE {name} gauge")
         lines.append(f"{name} {value}")
@@ -447,7 +449,11 @@ async def delete_state_slot(slot_name: str):
     state = get_state()
     if not state:
         raise HTTPException(503, detail="Server not initialized")
-    slot_file = state._states_dir / f"{slot_name}.bin"
+    states_dir = Path(state._states_dir).resolve()
+    slot_file = (states_dir / f"{slot_name}.bin").resolve()
+    # slot_name comes from the URL: "..\\x" or an absolute path must not reach outside states_dir
+    if slot_file.parent != states_dir or not slot_file.is_relative_to(states_dir):
+        raise HTTPException(400, detail="Invalid state slot name")
     if not slot_file.exists():
         raise HTTPException(404, detail=f"State slot '{slot_name}' not found")
     slot_file.unlink()

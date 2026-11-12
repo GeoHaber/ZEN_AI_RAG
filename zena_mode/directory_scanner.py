@@ -14,6 +14,7 @@ from utils import safe_print
 logger = logging.getLogger(__name__)
 
 class DirectoryScanner:
+    """Not constructed directly in this repository: a base class, a type, or unused."""
     def __init__(self, root_dir: str):
         self.root_dir = Path(root_dir)
         self.documents = []

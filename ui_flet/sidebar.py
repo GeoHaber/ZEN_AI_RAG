@@ -324,6 +324,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     )
 
     def _toggle_theme(e):
+        """Passed by reference from: build_sidebar_v2."""
         state.dark_mode = not state.dark_mode
         TH.set_dark(state.dark_mode)
         on_rebuild()
@@ -348,6 +349,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     )
 
     def _change_lang(e):
+        """Passed by reference from: build_sidebar_v2."""
         state.app_language = e.control.value
         try:
             from ui.i18n import set_language
@@ -386,6 +388,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     )
 
     def _on_rag_toggle(e):
+        """Passed by reference from: build_sidebar_v2."""
         state.rag_enabled = e.control.value
         on_rebuild()
 
@@ -405,6 +408,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     )
 
     def _on_mode_change(e):
+        """Passed by reference from: build_sidebar_v2."""
         state.rag_pipeline_mode = e.control.value
         on_rebuild()
 
@@ -418,6 +422,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
     )
 
     def _on_council_toggle(e):
+        """Passed by reference from: build_sidebar_v2."""
         state.council_mode = e.control.value
         on_rebuild()
 
@@ -450,6 +455,7 @@ def build_sidebar_v2(page: ft.Page, state, on_rebuild) -> ft.Container:
         )
 
     def _select_panel(key):
+        """Used by: build_sidebar_v2."""
         state.active_panel = key
         on_rebuild()
 

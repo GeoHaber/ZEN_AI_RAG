@@ -37,6 +37,46 @@ except ImportError:
     logger.warning("pandas/numpy not installed — DataAnalystAgent unavailable")
 
 
+# ── Sandbox for LLM-generated pandas code ─────────────────────────────────
+# The code comes from a model, so it is untrusted. A regex blocklist alone is
+# bypassable (df.__class__.__mro__..., getattr(...)), so the AST is checked too:
+# no imports, no dunder/private access, no reflection or I/O builtins, no pandas
+# file readers/writers or string evaluators, and only a small set of builtins.
+_SAFE_BUILTINS = {
+    name: __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
+    for name in (
+        "abs", "all", "any", "bool", "dict", "enumerate", "float", "int", "isinstance", "len",
+        "list", "max", "min", "range", "round", "set", "sorted", "str", "sum", "tuple", "zip",
+    )
+}
+_BANNED_NAMES = {
+    "eval", "exec", "compile", "open", "input", "breakpoint", "help", "globals", "locals",
+    "vars", "dir", "getattr", "setattr", "delattr", "__import__", "memoryview", "type", "object",
+}
+_BANNED_ATTR = re.compile(
+    r"^(_.*|eval|query|to_(csv|excel|pickle|parquet|feather|hdf|sql|json|html|latex|stata|xml|"
+    r"clipboard|markdown|orc|gbq)|read_\w+|load|save|savetxt|loadtxt|fromfile|tofile|system)$"
+)
+
+
+def _sandbox_violation(code: str) -> Optional[str]:
+    """Why ``code`` may not run in the analyst sandbox, or None when it may."""
+    import ast
+
+    try:
+        tree = ast.parse(code, mode="exec")
+    except SyntaxError as e:
+        return f"SyntaxError: {e}"
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal)):
+            return f"{type(node).__name__} is not allowed"
+        if isinstance(node, ast.Name) and (node.id in _BANNED_NAMES or node.id.startswith("_")):
+            return f"name {node.id!r} is not allowed"
+        if isinstance(node, ast.Attribute) and _BANNED_ATTR.match(node.attr):
+            return f"attribute {node.attr!r} is not allowed"
+    return None
+
+
 # =============================================================================
 # DATA MODELS
 # =============================================================================
@@ -418,12 +458,16 @@ Now write code for: {question}
         Returns:
             (result, error_message) — error is None on success
         """
-        # Security check
+        # Security check: fast regex screen, then the AST sandbox check
         for pattern in self._FORBIDDEN_PATTERNS:
             if re.search(pattern, code):
                 return None, f"Forbidden pattern detected: {pattern}"
+        violation = _sandbox_violation(code)
+        if violation:
+            return None, f"Forbidden construct: {violation}"
 
         namespace = {
+            "__builtins__": dict(_SAFE_BUILTINS),
             "df": df.copy(),
             "pd": pd,
             "np": np if _PANDAS else None,
@@ -431,7 +475,9 @@ Now write code for: {question}
         }
 
         try:
-            exec(compile(code, "<analyst>", "exec"), namespace)  # noqa: S102
+            # Untrusted (model-written) code, run only after _sandbox_violation() and
+            # with a restricted __builtins__; tests/test_data_analyst_sandbox.py.
+            exec(compile(code, "<analyst>", "exec"), namespace)  # noqa: S102  # xray: ignore[SEC-007]
             result = namespace.get("result")
             return result, None
         except Exception as e:

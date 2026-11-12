@@ -49,7 +49,7 @@ class TestDistribution(unittest.TestCase):
         print("✅ Unpack success.")
 
         # Verify Critical Files
-        critical_files = ["zena.py", "requirements.txt", "USER_MANUAL.md", "ui_components.py", "ui/locales/en.py"]
+        critical_files = ["zena_flet.py", "requirements.txt", "USER_MANUAL.md", "ui_flet/__init__.py", "ui/locales/en.py"]
 
         missing = []
         for f in critical_files:
@@ -73,7 +73,7 @@ class TestDistribution(unittest.TestCase):
         print("✅ Cleanliness verified.")
 
     def test_startup_simulation(self):
-        """Simulate running 'python zena.py' (dry run)."""
+        """Simulate a fresh install importing the core modules (dry run)."""
         # Unpack first
         with zipfile.ZipFile(self.dist_path, "r") as zip_ref:
             zip_ref.extractall(self.sandbox)
@@ -89,7 +89,6 @@ import sys
 import os
 try:
     # Add CWD to path implicit
-    import zena
     import config_system
     import utils
     print("IMPORT_SUCCESS")
@@ -97,7 +96,6 @@ except ImportError as e:
     print(f"IMPORT_ERROR: {e}")
     sys.exit(1)
 except Exception as e:
-    # nicegui might fail to install, we catch that
     print(f"RUNTIME_ERROR: {e}")
 """
         check_file = self.sandbox / "check_install.py"
@@ -111,12 +109,6 @@ except Exception as e:
         print(f"Output: {result.stdout}")
         print(f"Stderr: {result.stderr}")
         # Check output
-        if "nicegui" in result.stderr.lower() and "install" in result.stderr.lower():
-            # This is actually GOOD - it means zena.py tried to import nicegui,
-            # failed (maybe), but the script logic reached that point.
-            # OR we check if imports succeeded.
-            pass
-
         # We expect IMPORT_SUCCESS or specific knwon errors
         self.assertIn("IMPORT_SUCCESS", result.stdout + result.stderr, "Failed to import core modules in sandbox")
         print("✅ Startup Simulation Passed (Imports Working)")

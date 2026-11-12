@@ -144,6 +144,7 @@ def build_marketplace_panel(page: ft.Page, state: any) -> ft.Container:
 
     def on_check_updates(e):
         # We'll check llama-cpp-python version (mocked version for demo if needed)
+        """Passed by reference from: build_marketplace_panel."""
         try:
             from llama_cpp import __version__ as cpp_ver
         except ImportError:
@@ -160,6 +161,7 @@ def build_marketplace_panel(page: ft.Page, state: any) -> ft.Container:
         page.update()
 
     def on_download_click(model):
+        """Passed by reference from: build_marketplace_panel."""
         repo = model.get("repo", "")
         filename = model.get("file", "")
         if not repo or not filename:
@@ -174,6 +176,7 @@ def build_marketplace_panel(page: ft.Page, state: any) -> ft.Container:
 
         import threading
         def _do_download():
+            """Passed by reference from: build_marketplace_panel.on_download_click."""
             try:
                 mp = ModelMarketplace.get_instance()
                 # Download to Config.MODELS_DIR or src/models

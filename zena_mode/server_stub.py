@@ -68,6 +68,7 @@ class _SimpleHandler(BaseHTTPRequestHandler):
 
 
 def _serve_in_thread(server: ThreadingHTTPServer):
+    """Passed by reference from: start_hub."""
     try:
         server.serve_forever()
     except Exception:

@@ -27,6 +27,7 @@ from config_system import EMOJI, config
 
 def _load_process_ownership():
     # The repo root may not be on sys.path when this copy is imported.
+    """Used by: src.utils (at import)."""
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -260,6 +261,7 @@ class ProcessManager:
 
 # --- Hardware Profiling ---
 class HardwareProfiler:
+    """Not constructed directly in this repository: a base class, a type, or unused."""
     @staticmethod
     def get_profile() -> dict:
         """Cross-platform hardware detection."""
@@ -319,6 +321,7 @@ class DiagnosticRunner:
 
     @staticmethod
     async def run_smoke_test():
+        """Called dynamically: by name, through a table, or by a framework."""
         results = []
         safe_print(f"\n{EMOJI['search']} Running Global System Health Check...")
 

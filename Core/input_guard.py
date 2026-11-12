@@ -35,6 +35,7 @@ _INJECTION_PATTERNS = [
 
 @dataclass
 class ValidationResult:
+    """Created by: validate_query."""
     valid: bool
     reason: Optional[str] = None
     sanitised_text: Optional[str] = None

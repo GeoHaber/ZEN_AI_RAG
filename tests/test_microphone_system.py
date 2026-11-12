@@ -122,7 +122,7 @@ def main():
     print("  [3] ✓ Browser permission checker component created")
 
     print("\n🚀 NEXT STEPS:")
-    print("  1. In ZEN_AI_RAG UI, import: from ui.microphone_checker import add_microphone_permission_check")
+    print("  1. In ZEN_AI_RAG UI, import: legacy/nicegui_ui/ui/microphone_checker.py (NiceGUI UI, retired)")
     print("  2. Add to audio settings: add_microphone_permission_check(ui, container)")
     print("  3. Test in browser: Click '🎤 Test Microphone' button")
     print("  4. If 'access denied': Reload page and grant permission when prompted")

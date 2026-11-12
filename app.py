@@ -81,6 +81,7 @@ backend = create_backend()
 # =============================================================================
 
 def _build_sources_panel(page):
+    """Passed by reference from: app (at import)."""
     from ui_flet.source_config import build_config_panel
     return build_config_panel(page, state, lambda: _rebuild(page))
 
@@ -101,16 +102,19 @@ _PANEL_BUILDERS = {
 
 
 def _build_dashboard(page):
+    """Used by: app (at import)."""
     from ui_flet.dashboard_panel import build_quality_dashboard
     return build_quality_dashboard(page, state)
 
 
 def _build_voice(page):
+    """Used by: app (at import)."""
     from ui_flet.voice_panel import build_voice_lab_panel
     return build_voice_lab_panel(page, state)
 
 
 def _build_gateways(page):
+    """Used by: app (at import)."""
     from ui_flet.gateways_panel import build_gateways_panel
     return build_gateways_panel(page, state, backend)
 
@@ -171,6 +175,7 @@ def _rebuild(page: ft.Page):
 
 
 def main(page: ft.Page):
+    """Passed by reference from: app (at import)."""
     page.title = "ZEN_RAG Pro"
     page.window.width = 1200
     page.window.height = 800

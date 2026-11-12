@@ -11,12 +11,9 @@ import pytest
 
 ROOT = Path(os.environ.get("ZEN_MANGLE_ROOT") or Path(__file__).resolve().parent.parent)
 FILES = [
-    "zena.py",
     "zena_mode/arbitrage.py",
     "zena_mode/production_microphone_healer.py",
     "zena_mode/resource_manager.py",
-    "ui/modern_ui_demo.py",
-    "ui_components/__init__.py",
 ]
 _MODULE_DUNDERS = {"__file__", "__name__", "__doc__", "__spec__", "__loader__", "__package__", "__path__",
                    "__builtins__", "__class__"}

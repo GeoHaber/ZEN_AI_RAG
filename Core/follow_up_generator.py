@@ -78,6 +78,7 @@ class FollowUpGenerator:
         return self._template_generate(query, sources or [], n)
 
     def _llm_generate(self, query: str, answer_snippet: str, n: int) -> List[str]:
+        """Used by: FollowUpGenerator.generate."""
         prompt = _PROMPT.format(query=query[:200], answer_snippet=answer_snippet[:400])
 
         if hasattr(self.llm, "query_sync"):

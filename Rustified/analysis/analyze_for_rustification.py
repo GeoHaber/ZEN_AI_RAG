@@ -12,6 +12,7 @@ import re
 
 
 class CodeAnalyzer:
+    """Created by: main."""
     def __init__(self, root_dir: str):
         self.root = Path(root_dir)
         self.metrics = {
@@ -43,6 +44,7 @@ class CodeAnalyzer:
         return path.suffix == ".py" and path.name != "__init__.py"
 
     def should_skip(self, path: Path) -> bool:
+        """Used by: CodeAnalyzer.analyze_directory."""
         for exclude in self.exclude_dirs:
             if exclude in path.parts:
                 return True
@@ -260,6 +262,7 @@ class CodeAnalyzer:
 
 
 def main():
+    """Used by: Rustified.analysis.analyze_for_rustification (at import)."""
     rag_rat_dir = Path(__file__).parent.parent.parent
     analyzer = CodeAnalyzer(str(rag_rat_dir))
     analyzer.analyze_directory()

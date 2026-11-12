@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 # Map provider names to adapter classes
 def _build_adapter_map() -> Dict[str, Type[BaseLLMAdapter]]:
+    """Used by: src.adapter_factory (at import)."""
     m: Dict[str, Type[BaseLLMAdapter]] = {
         "Local (llama-cpp)": LocalLLMWrapperAdapter if LocalLLMWrapperAdapter is not None else LocalLlamaAdapter,
         "Ollama": OllamaAdapter,

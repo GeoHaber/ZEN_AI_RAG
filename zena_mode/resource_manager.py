@@ -73,6 +73,7 @@ class ResourceManager:
             self._worker_threads = [t for t in self._worker_threads if t.is_alive()]
 
     def get_worker_count(self) -> int:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         with self._threads_lock:
             self.cleanup_finished_threads()
             return len(self._worker_threads)
@@ -92,6 +93,7 @@ class ResourceManager:
         fut = loop.create_future()
 
         def _target():
+            """Passed by reference from: ResourceManager.run_in_thread_future."""
             try:
                 res = func(*args)
             except Exception as e:

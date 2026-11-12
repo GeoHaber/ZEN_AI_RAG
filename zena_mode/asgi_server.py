@@ -111,6 +111,7 @@ _swarm_arbitrator = None
 
 
 def get_swarm():
+    """Used by: chat."""
     global _swarm_arbitrator
     if _swarm_arbitrator is None:
         from zena_mode.swarm_arbitrator import SwarmArbitrator
@@ -144,6 +145,7 @@ async def chat_swarm(request: Request):
             return self.body
 
         def send_json_response(self, code, content):
+            """Called dynamically: by name, through a table, or by a framework."""
             self._response = JSONResponse(status_code=code, content=content)
 
     try:

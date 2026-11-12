@@ -395,6 +395,7 @@ _BUILTIN_TEMPLATES: Dict[str, PromptTemplate] = {}
 
 
 def _register(tpl: PromptTemplate) -> PromptTemplate:
+    """Used by: Core.prompt_focus (at import)."""
     _BUILTIN_TEMPLATES[tpl.name] = tpl
     return tpl
 

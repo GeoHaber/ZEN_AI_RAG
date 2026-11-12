@@ -245,8 +245,8 @@ def test_no_shipped_default_points_at_market_ai_port():
     """
     skip_dirs = {".venv", ".git", "_zena_analisis", "Rustified", "rust_output", "dist_build", "__pycache__",
                  "node_modules", "tests"}
-    live_tests = ["test_chat_ui.py", "test_engine_control.py", "test_llm_lifecycle.py", "stress_test_random_swarm.py"]
-    paths = [TESTS / n for n in live_tests]
+    live_tests = ["test_engine_control.py", "test_llm_lifecycle.py", "stress_test_random_swarm.py"]
+    paths = [TESTS / n for n in live_tests if (TESTS / n).exists()]
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in skip_dirs and not d.startswith(".")]
         for name in filenames:

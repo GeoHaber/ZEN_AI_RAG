@@ -132,12 +132,17 @@ class AppState:
     # ── Attribute access ──────────────────────────────────────────────────
 
     def __getattr__(self, name: str) -> Any:
+        """Called dynamically: by name, through a table, or by a framework.
+
+        Raises: AttributeError.
+        """
         data = object.__getattribute__(self, "_data")
         if name in data:
             return data[name]
         raise AttributeError(f"AppState has no attribute '{name}'")
 
     def __setattr__(self, name: str, value: Any) -> None:
+        """Called dynamically: by name, through a table, or by a framework."""
         data = object.__getattribute__(self, "_data")
         data[name] = value
 
@@ -147,6 +152,7 @@ class AppState:
         self._subscribers.append(callback)
 
     def notify(self) -> None:
+        """Called dynamically: by name, through a table, or by a framework."""
         for cb in self._subscribers:
             try:
                 cb()

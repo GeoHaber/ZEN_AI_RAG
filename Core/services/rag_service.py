@@ -187,6 +187,10 @@ class RAGService:
         max_tokens: int,
         **kwargs: Any,
     ) -> str:
+        """Used by: RAGService.full_rag_pipeline.
+
+        Raises: RAGError.
+        """
         if self.llm_service is None:
             from Core.services.llm_service import LLMService
 
@@ -216,6 +220,10 @@ class RAGService:
         max_tokens: int,
         **kwargs: Any,
     ) -> AsyncGenerator[str, None]:
+        """Used by: RAGService.stream_rag_pipeline.
+
+        Raises: RAGError.
+        """
         if self.llm_service is None:
             from Core.services.llm_service import LLMService
 
@@ -238,6 +246,11 @@ class RAGService:
 
     @staticmethod
     def _validate_query(query: str) -> None:
+        """Used by: RAGService.full_rag_pipeline, RAGService.retrieve_documents,
+        RAGService.stream_rag_pipeline.
+
+        Raises: ValidationError.
+        """
         if not query or not query.strip():
             raise ValidationError("Query cannot be empty", field="query")
         if len(query) > 100_000:

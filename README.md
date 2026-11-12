@@ -12,7 +12,7 @@ Full-stack AI assistant with **Retrieval-Augmented Generation**, local LLM infer
 - **Pre-flight validation** — auto-checks binary, models, and dependencies on startup
 - **Multi-model support** — auto-discovers GGUF models, switch models live
 - **Zena AI personality** — customizable AI assistant with enhanced capabilities
-- **[RAG Test Bench](rag-test-bench/)** — lightweight Flask app for A/B testing RAG pipelines side-by-side
+- **[RAG Test Bench](bench/)** — lightweight Flask app for A/B testing RAG pipelines side-by-side
 
 ## Quick Start
 
@@ -38,7 +38,8 @@ Run_Me.bat
 
 ```
 start_llm.py                     # Entry point — delegates to zena_mode/server.py
-zena.py                          # NiceGUI chat application (main UI)
+app.py + ui_flet/                # Flet UI (Run_Me.bat -> zena_flet.py shim -> app.py; server.py launches it too)
+legacy/nicegui_ui/               # NiceGUI UI, retired 2026-11-12 (reference only)
 zena_mode/
 ├── server.py                    # Orchestrator: model engines, health checks, HTTP endpoints
 ├── rag_manager.py               # Thread-safe RAG state proxy (uses RLock)

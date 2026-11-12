@@ -46,6 +46,20 @@ else:
 logger = logging.getLogger(LOG_NAME)
 
 
+def next_free_backup(path) -> Path:
+    """The first unused backup name for ``path``: ``x.bak``, then ``x.bak2``, ``x.bak3`` ...
+
+    Binary updates used to delete the old ``.bak`` to make room for a new one; after a
+    failed update that old backup can be the only working copy, so never reuse a name.
+    """
+    base = Path(str(path))
+    candidate, n = base, 1
+    while candidate.exists():
+        n += 1
+        candidate = base.with_name(f"{base.name}{n}")
+    return candidate
+
+
 def safe_print(*args, level: str = "info", **kwargs):
     """Thread-safe and encoding-safe print with automatic flush.
 
@@ -393,6 +407,7 @@ class ProcessManager:
         if dropped:
 
             def _drop(latest):
+                """Passed by reference from: ProcessManager.prune_owned."""
                 for pid_str in dropped:
                     if latest.get(pid_str) == entries[pid_str]:
                         latest.pop(pid_str, None)

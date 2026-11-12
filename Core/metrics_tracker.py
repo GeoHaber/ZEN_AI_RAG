@@ -28,6 +28,9 @@ from typing import Deque, Dict, List, Optional, Tuple
 
 @dataclass
 class QueryEvent:
+    """Created by: MetricsTracker.record_query,
+    enhanced_rag_service.EnhancedRAGService._record_metrics.
+    """
     timestamp: float
     query: str
     latency_s: float
@@ -38,6 +41,7 @@ class QueryEvent:
 
 @dataclass
 class IndexEvent:
+    """Created by: MetricsTracker.record_indexing."""
     timestamp: float
     chunks_added: int
     duration_s: float

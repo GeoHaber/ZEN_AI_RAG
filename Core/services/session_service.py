@@ -125,6 +125,11 @@ class SessionService:
     # ─── Private helpers ─────────────────────────────────
 
     def _get_or_load(self, session_id: str) -> Dict[str, Any]:
+        """Used by: SessionService.add_message, SessionService.clear_session,
+        SessionService.get_history.
+
+        Raises: ValidationError.
+        """
         if session_id in self._active_sessions:
             return self._active_sessions[session_id]
         path = self.storage_dir / f"{session_id}.json"
@@ -138,5 +143,10 @@ class SessionService:
         raise ValidationError(f"Session not found: {session_id}", field="session_id")
 
     def _save_session(self, session: Dict[str, Any]) -> None:
+        """Used by: SessionService.add_message, SessionService.clear_session,
+        SessionService.create_session.
+
+        Effects: writes files.
+        """
         path = self.storage_dir / f"{session['id']}.json"
         path.write_text(json.dumps(session, indent=2), encoding="utf-8")

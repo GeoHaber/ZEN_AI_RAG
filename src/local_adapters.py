@@ -64,6 +64,7 @@ try:
             if callable(_orig_close):
 
                 def _safe_close(self):
+                    """Passed by reference from: src.local_adapters (at import)."""
                     try:
                         if getattr(self, "sampler", None) is not None:
                             _orig_close(self)
@@ -134,6 +135,7 @@ class FIFOMessage:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def __lt__(self, other):
+        """Called dynamically: by name, through a table, or by a framework."""
         if self.priority.value != other.priority.value:
             return self.priority.value > other.priority.value
         return self.timestamp < other.timestamp
@@ -876,6 +878,7 @@ class MockLLMAdapter:
         return True
 
     async def query(self, request):
+        """Called dynamically: by name, through a table, or by a framework."""
         prompt = getattr(request, "prompt", "")
         base = f"MOCK_ANSWER: concise answer for prompt -> {prompt[:120]}"
         for i in range(0, len(base), 40):
@@ -883,6 +886,7 @@ class MockLLMAdapter:
             await asyncio.sleep(0)
 
     async def close(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         self.closed = True
 
 
@@ -897,9 +901,11 @@ class RealisticMockLLMAdapter:
         return True
 
     async def close(self) -> None:
+        """Called dynamically: by name, through a table, or by a framework."""
         self.closed = True
 
     async def query(self, request) -> AsyncGenerator[str, None]:
+        """Called dynamically: by name, through a table, or by a framework."""
         prompt = getattr(request, "prompt", "")
         base = (
             f"Answer: summary({len(prompt)} chars) - "

@@ -369,6 +369,7 @@ async def pull_model(req: ModelPullRequest):
     }
 
     def _do_download():
+        """Passed by reference from: pull_model."""
         try:
             from huggingface_hub import hf_hub_download
 

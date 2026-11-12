@@ -68,6 +68,7 @@ _REG_RETRY_COOLDOWN = 30.0  # seconds; avoid hammering /zen/register on failure
 # ── Flag helpers ────────────────────────────────────────────────────────────
 
 def _truthy(val: Optional[str], default: bool) -> bool:
+    """Used by: allow_local_spawn, prefer_shared."""
     if val is None:
         return default
     return val.strip().lower() in ("1", "true", "yes", "on")
@@ -98,6 +99,7 @@ def shared_app_name() -> str:
 
 
 def _shared_host_port() -> tuple[str, int]:
+    """Used by: is_shared_up."""
     parsed = urlparse(shared_base_url())
     host = parsed.hostname or "127.0.0.1"
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
@@ -107,6 +109,7 @@ def _shared_host_port() -> tuple[str, int]:
 # ── HTTP plumbing (lazy, dependency-tolerant) ───────────────────────────────
 
 def _get_requests():
+    """Used by: is_shared_up, register."""
     try:
         import requests  # type: ignore
 

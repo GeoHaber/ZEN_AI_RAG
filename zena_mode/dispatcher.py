@@ -31,6 +31,7 @@ class FastDispatcher:
         }
 
     def _get_time_str(self):
+        """Passed by reference from: FastDispatcher._compile_patterns."""
         from datetime import datetime
 
         return f"It is currently {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}."

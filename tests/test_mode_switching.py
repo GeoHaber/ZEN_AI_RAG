@@ -25,18 +25,3 @@ async def test_swarm_scaling_logic():
         # Test scale down
         await backend.scale_swarm(0)
         assert mock_post.call_args.kwargs["json"] == {"count": 0}
-
-
-@pytest.mark.asyncio
-async def test_router_initialization_on_toggle():
-    """Verify that toggling Smart Routing initializes the ModelRouter."""
-    # We'll test the glue logic in the UI layer (mocked)
-    from ui_components import _on_smart_routing_change  # We'll need to define this
-
-    mock_router = MagicMock()
-    mock_router.initialize = AsyncMock(return_value=True)
-
-    # Simulate UI toggle
-    await _on_smart_routing_change(True, mock_router)
-
-    mock_router.initialize.assert_called_once()

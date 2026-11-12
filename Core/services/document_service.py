@@ -200,11 +200,18 @@ class DocumentService:
                 )
 
     def _save_metadata(self, doc_id: str, meta: Dict[str, Any]) -> None:
+        """Used by: DocumentService.index_text.
+
+        Effects: writes files.
+        """
         all_meta = self._load_all_metadata()
         all_meta[doc_id] = meta
         self.metadata_file.write_text(json.dumps(all_meta, indent=2), encoding="utf-8")
 
     def _load_all_metadata(self) -> Dict[str, Any]:
+        """Used by: DocumentService._save_metadata,
+        DocumentService.list_indexed_documents.
+        """
         if self.metadata_file.exists():
             try:
                 return json.loads(self.metadata_file.read_text(encoding="utf-8"))

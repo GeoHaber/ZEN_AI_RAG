@@ -164,6 +164,10 @@ class LLMService:
         messages: List[Dict[str, str]],
         api_key: Optional[str],
     ) -> None:
+        """Used by: LLMService.call_llm, LLMService.stream_llm.
+
+        Raises: ValidationError.
+        """
         if not provider or not provider.strip():
             raise ValidationError("Provider cannot be empty", field="provider")
         if not model or not model.strip():

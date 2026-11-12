@@ -24,6 +24,7 @@ _MIN_TEXT_LEN = 50  # skip pages with less useful text than this
 
 @dataclass
 class CrawlResult:
+    """Created by: crawl_site."""
     url: str
     title: str
     text: str
@@ -34,6 +35,7 @@ class CrawlResult:
 
 @dataclass
 class CrawlStats:
+    """Created by: crawl_site."""
     pages_fetched: int = 0
     pages_skipped: int = 0
     pages_errored: int = 0

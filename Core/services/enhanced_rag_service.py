@@ -443,6 +443,7 @@ class EnhancedRAGService:
     # ─── Component Initialization ──────────────────────────
 
     def _init_router(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.query_router import QueryRouter
             self._router = QueryRouter(llm_fn=self._llm_fn)
@@ -450,6 +451,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] QueryRouter init failed: {e}")
 
     def _init_hyde(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.hyde_retrieval import HyDERetriever
             self._hyde = HyDERetriever(
@@ -461,6 +463,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] HyDE init failed: {e}")
 
     def _init_crag(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.corrective_rag import CorrectiveRAG
             self._crag = CorrectiveRAG(
@@ -473,6 +476,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] CRAG init failed: {e}")
 
     def _init_flare(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.flare_retrieval import FLARERetriever
             self._flare = FLARERetriever(
@@ -483,6 +487,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] FLARE init failed: {e}")
 
     def _init_compressor(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.contextual_compressor import ContextualCompressor
             self._compressor = ContextualCompressor(max_tokens=2000)
@@ -490,6 +495,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] Compressor init failed: {e}")
 
     def _init_parent_retriever(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.parent_document_retrieval import ParentDocumentRetriever
             self._parent_retriever = ParentDocumentRetriever()
@@ -497,6 +503,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] ParentDoc init failed: {e}")
 
     def _init_graph_rag(self, knowledge_graph: Any = None):
+        """Used by: EnhancedRAGService.initialize."""
         if knowledge_graph:
             try:
                 from Core.graph_rag import GraphRAG
@@ -508,6 +515,7 @@ class EnhancedRAGService:
                 logger.debug(f"[EnhancedRAG] GraphRAG init failed: {e}")
 
     def _init_reranker(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.reranker_advanced import AdvancedReranker
             self._reranker = AdvancedReranker()
@@ -515,6 +523,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] Reranker init failed: {e}")
 
     def _init_deduplicator(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.smart_deduplicator import SmartDeduplicator
             self._deduplicator = SmartDeduplicator()
@@ -522,6 +531,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] Deduplicator init failed: {e}")
 
     def _init_conflict_detector(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.conflict_detector import ConflictDetector
             self._conflict_detector = ConflictDetector()
@@ -529,6 +539,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] ConflictDetector init failed: {e}")
 
     def _init_hallucination_detector(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.hallucination_detector_v2 import AdvancedHallucinationDetector
             self._hallucination_detector = AdvancedHallucinationDetector()
@@ -536,6 +547,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] HallucinationDetector init failed: {e}")
 
     def _init_confidence_scorer(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.confidence_scorer import AnswerQualityAssessor
             self._confidence_scorer = AnswerQualityAssessor()
@@ -543,6 +555,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] ConfidenceScorer init failed: {e}")
 
     def _init_follow_up_generator(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.follow_up_generator import FollowUpGenerator
             self._follow_up_generator = FollowUpGenerator(llm_fn=self._llm_fn)
@@ -550,6 +563,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] FollowUpGenerator init failed: {e}")
 
     def _init_metrics_tracker(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.metrics_tracker import MetricsTracker
             self._metrics_tracker = MetricsTracker()
@@ -557,6 +571,7 @@ class EnhancedRAGService:
             logger.debug(f"[EnhancedRAG] MetricsTracker init failed: {e}")
 
     def _init_query_rewriter(self):
+        """Used by: EnhancedRAGService.initialize."""
         try:
             from Core.query_rewriter import QueryRewriter
             self._query_rewriter = QueryRewriter(llm_fn=self._llm_fn)

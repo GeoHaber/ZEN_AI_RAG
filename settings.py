@@ -21,5 +21,5 @@ class AppSettings:
         return getattr(self._config, name)
 
 
-# Re-export exactly what ui_components.py expects
+# Re-export what legacy callers expect
 __all__ = ["get_settings", "set_dark_mode", "is_dark_mode", "config", "AppConfig", "AppSettings", "ExternalLLMSettings"]

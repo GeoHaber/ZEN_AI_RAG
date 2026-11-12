@@ -387,7 +387,7 @@ main{height:calc(100vh - var(--top));display:flex;flex-direction:column;overflow
 <div class="top">
   <div class="ava-wrap" id="avaWrap">
     <div class="ava" onclick="toggleMenu(event)">
-      <img src="/static/logo.png" alt="Z" onerror="this.parentElement.innerHTML='<div style=&quot;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--primary);color:var(--primary-fg);font-weight:800;font-size:16px&quot;>Z</div>'">
+      <img src="/static/logo.png" alt="Z" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;background:var(--primary);color:var(--primary-fg);font-weight:800;font-size:16px">Z</div>
     </div>
     <div class="s-menu" id="sMenu">
       <div class="s-menu-hdr"><div class="nm">RAG Test Bench</div><div class="rl">zen_core_libs</div></div>
@@ -794,10 +794,10 @@ function buildChatPanels(){
     var info=pipelines.find(function(p){return p.id===pid})||{label:pid,color:'#888'};
     var panel=document.createElement('div');panel.className='panel';panel.id='panel-'+pid;
     panel.innerHTML='<div class="panel-hdr">'+
-      '<div class="panel-dot" style="background:'+info.color+'"></div>'+
+      '<div class="panel-dot" style="background:'+esc(info.color)+'"></div>'+
       '<div class="panel-name">'+esc(info.label)+'</div>'+
-      '<div class="panel-meta" id="meta-'+pid+'"></div></div>'+
-      '<div class="panel-msgs" id="msgs-'+pid+'">'+
+      '<div class="panel-meta" id="meta-'+esc(pid)+'"></div></div>'+
+      '<div class="panel-msgs" id="msgs-'+esc(pid)+'">'+
       '<div class="msg msg-s">'+(n>1?'Ready. Ask a question to compare pipelines.':'Chat with your data\u2026')+'</div></div>';
     grid.appendChild(panel);
   });
@@ -824,7 +824,7 @@ function startRAG(){
     _crawlT0=Date.now();
     return fetch(API+'/api/crawl?url='+encodeURIComponent(url),{method:'POST'}).then(function(cr){
       if(!cr.ok){return cr.json().then(function(e){
-        $('pLog').innerHTML='<div class="ln err">'+(e.error||'Crawl failed')+'</div>';
+        $('pLog').innerHTML='<div class="ln err">'+esc(e.error||'Crawl failed')+'</div>';
         btn.disabled=false;btn.textContent='\u25b6 Start RAG';
       })}
       _crawlTm=setInterval(pollCrawl,1500);
@@ -1032,19 +1032,30 @@ function singlePipeChat(pid,body){
     }
     function finish(){
       if(ai&&(sources.length||timing)){
-        var sd=document.createElement('div');sd.className='msg-src';var h='';
+        var sd=document.createElement('div');sd.className='msg-src';
         if(timing){
           var p=['\u26a1 '+(timing.total_ms||'?')+'ms'];
           if(timing.rag_chunks_sent!=null)p.push(timing.rag_chunks_sent+' chunks');
-          h+='<span class="msg-timing">'+p.join(' \u00b7 ')+'</span>';
+          var tsp=document.createElement('span');tsp.className='msg-timing';tsp.textContent=p.join(' \u00b7 ');
+          sd.appendChild(tsp);
         }
-        if(sources.length)h+='<b>Sources:</b> '+sources.map(function(s){
-          return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>';
-        }).join(' \u00b7 ');
-        sd.innerHTML=h;ai.appendChild(sd);
+        if(sources.length){
+          var sb=document.createElement('b');sb.textContent='Sources:';sd.appendChild(sb);
+          sd.appendChild(document.createTextNode(' '));
+          sources.forEach(function(s,idx){
+            if(idx>0)sd.appendChild(document.createTextNode(' \u00b7 '));
+            var a=document.createElement('a');
+            a.setAttribute('href',safeUrl(s.url));
+            a.setAttribute('target','_blank');
+            a.setAttribute('rel','noopener');
+            a.textContent=s.title||s.url||'';
+            sd.appendChild(a);
+          });
+        }
+        ai.appendChild(sd);
       }
       var meta=$('meta-'+pid);
-      if(meta&&timing)meta.innerHTML='<span class="pm-ms">'+(timing.total_ms||'?')+'ms</span><span class="pm-chunks">'+(timing.rag_chunks_sent||0)+' chunks</span>';
+      if(meta&&timing)meta.innerHTML='<span class="pm-ms">'+esc(timing.total_ms||'?')+'ms</span><span class="pm-chunks">'+esc(timing.rag_chunks_sent||0)+' chunks</span>';
       chatHistory.push({role:'assistant',content:full});
       // ── Stop header working animation ──
       var zc=$('zenChatComponent');
@@ -1091,7 +1102,7 @@ function multiPipeChat(body){
               pipeStats[pid].sources=d.sources;
               pipeStats[pid].timing=d.timing;
               var meta=$('meta-'+pid);
-              if(meta&&d.timing)meta.innerHTML='<span class="pm-ms">'+(d.timing.total_ms||'?')+'ms</span><span class="pm-chunks">'+(d.timing.chunks_sent||0)+' chunks</span>';
+              if(meta&&d.timing)meta.innerHTML='<span class="pm-ms">'+esc(d.timing.total_ms||'?')+'ms</span><span class="pm-chunks">'+esc(d.timing.chunks_sent||0)+' chunks</span>';
             }
             if(d.content){pipeTexts[pid]+=d.content;if(ai)ai.textContent=pipeTexts[pid]}
             if(d.error&&!d.done){if(ai){ai.className='msg msg-err';ai.textContent=d.error}}
@@ -1105,7 +1116,7 @@ function multiPipeChat(body){
               if(ai&&pipeStats[pid].sources&&pipeStats[pid].sources.length){
                 var sd=document.createElement('div');sd.className='msg-src';
                 sd.innerHTML='<b>Sources:</b> '+pipeStats[pid].sources.map(function(s){
-                  return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>';
+                  return '<a href="'+safeUrl(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>';
                 }).join(' \u00b7 ');
                 ai.appendChild(sd);
               }
@@ -1154,9 +1165,9 @@ function updatePanelHeaders(stats){
   }
   items.forEach(function(x){
     var meta=$('meta-'+x.pid);if(!meta)return;
-    var h='<span class="pm-ms">'+x.latency+'ms</span>'+
-      '<span class="pm-chunks">'+x.chunks+' chunks</span>';
-    if(x.hallu!=null)h+='<span class="pm-hallu" style="color:'+(x.hallu>0.5?'var(--destructive)':'var(--success)')+'">H:'+x.hallu+'</span>';
+    var h='<span class="pm-ms">'+esc(x.latency)+'ms</span>'+
+      '<span class="pm-chunks">'+esc(x.chunks)+' chunks</span>';
+    if(x.hallu!=null)h+='<span class="pm-hallu" style="color:'+(x.hallu>0.5?'var(--destructive)':'var(--success)')+'">H:'+esc(x.hallu)+'</span>';
     if(x.pid===winner)h+='<span class="pm-winner">\u2605</span>';
     meta.innerHTML=h;
   });
@@ -1275,7 +1286,7 @@ function refreshStats(){
       ['Chunks',s.n_chunks],['Model',s.model||'\u2014'],['Bits',s.n_bits!=null?s.n_bits:'\u2014'],
       ['Compression',s.compression_ratio?s.compression_ratio+'x':'\u2014'],
       ['Dims',s.dims!=null?s.dims:'\u2014'],['Size',s.compressed_bytes?fmtB(s.compressed_bytes):'\u2014']
-    ].map(function(x){return '<div class="stat-box"><div class="sl">'+x[0]+'</div><div class="sv">'+x[1]+'</div></div>'}).join('');
+    ].map(function(x){return '<div class="stat-box"><div class="sl">'+esc(x[0])+'</div><div class="sv">'+esc(x[1])+'</div></div>'}).join('');
   }).catch(function(){});
 }
 function refreshHdr(){
@@ -1312,8 +1323,8 @@ function doSearch(){
     d.results.forEach(function(r,i){
       var div=document.createElement('div');div.className='r-card';
       div.innerHTML='<div class="r-top"><span class="r-title">#'+(i+1)+' '+esc(r.page_title)+'</span>'+
-        '<span class="r-score">'+r.score+'</span></div>'+
-        '<div class="r-url"><a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source_url)+'</a></div>'+
+        '<span class="r-score">'+esc(r.score)+'</span></div>'+
+        '<div class="r-url"><a href="'+safeUrl(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source_url)+'</a></div>'+
         '<div class="r-text">'+esc(r.text)+'</div>';
       box.appendChild(div);
     });
@@ -1554,7 +1565,10 @@ function hubDownloadHF(repoId,filename,btn){
 }
 
 /* ═══ HELPERS ════════════════════════════════════════════════ */
-function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+// xray:sanitizer html
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+// xray:sanitizer url
+function safeUrl(u){return (typeof u==='string'&&/^https?:\/\//i.test(u))?esc(u):'#'}
 function fmtB(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB'}
 
 /* ═══ INIT ═══════════════════════════════════════════════════ */

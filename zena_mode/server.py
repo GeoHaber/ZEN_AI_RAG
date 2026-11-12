@@ -75,6 +75,7 @@ class LogRelay(threading.Thread):
         self.buffer_lock = threading.Lock()
 
     def run(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         try:
             while not self._stop_event.is_set():
                 if not self.process:
@@ -122,6 +123,10 @@ class ZenAIOrchestrator(BaseHTTPRequestHandler):
     """
 
     def do_POST(self):
+        """Only tests use it (1): nothing in the application calls it.
+
+        Effects: runs other processes.
+        """
         try:
             length = int(self.headers.get("content-length", 0))
             body = self.rfile.read(length).decode("utf-8")
@@ -214,6 +219,7 @@ class ZenAIOrchestrator(BaseHTTPRequestHandler):
             self._send_json(500, {"error": str(e)})
 
     def do_GET(self):
+        """Only tests use it (3): nothing in the application calls it."""
         if self.path == "/health":
             status = "online" if SERVER_PROCESS and SERVER_PROCESS.poll() is None else "offline"
             experts = {p: "running" if proc.poll() is None else "dead" for p, proc in EXPERT_PROCESSES.items()}
@@ -222,6 +228,7 @@ class ZenAIOrchestrator(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found"})
 
     def _send_json(self, code, data):
+        """Used by: ZenAIOrchestrator.do_GET, ZenAIOrchestrator.do_POST."""
         self.send_response(code)
         self.send_header("Content-type", "application/json")
         self.end_headers()
@@ -321,6 +328,10 @@ _voice_service_cache = None
 
 
 def get_model_manager():
+    """Only tests use it (2): nothing in the application calls it.
+
+    Raises: ImportError.
+    """
     global _model_manager_cache
     if _model_manager_cache is None:
         try:
@@ -333,6 +344,10 @@ def get_model_manager():
 
 
 def get_cached_voice_service():
+    """Used by: asgi_server.speech_to_text, asgi_server.text_to_speech.
+
+    Raises: ImportError.
+    """
     global _voice_service_cache
     if _voice_service_cache is None:
         try:
@@ -345,6 +360,7 @@ def get_cached_voice_service():
 
 
 class ZenAIOrchestrator(BaseZenHandler):  # noqa: F811
+    """Only tests use it (1): nothing in the application calls it."""
     def do_GET(self):
         """Main GET routing entry point."""
         # Delegate to Modular Handlers (priority order)
@@ -527,6 +543,7 @@ def start_hub():
             # Run uvicorn in a background thread with its own event loop
             # This avoids conflicts with asyncio.run() in start_llm.py
             def run_uvicorn():
+                """Passed by reference from: start_hub."""
                 import asyncio
 
                 loop = asyncio.new_event_loop()
@@ -566,10 +583,15 @@ def _start_sync_hub():
 
 
 class VoiceStreamHandler:
+    """Created by: run_ws_server."""
     def __init__(self):
         self.clients = set()
 
     async def handle_client(self, ws):
+        """Passed by reference from: run_ws_server.
+
+        Effects: writes files.
+        """
         self.clients.add(ws)
         try:
             async for msg in ws:
@@ -579,6 +601,7 @@ class VoiceStreamHandler:
 
 
 async def run_ws_server():
+    """Used by: start_voice_stream_server."""
     if websockets:
         try:
             async with websockets.serve(VoiceStreamHandler().handle_client, "0.0.0.0", 8003):
@@ -594,11 +617,17 @@ async def run_ws_server():
 
 
 def start_voice_stream_server():
+    """Used by: start_server."""
     if websockets:
         threading.Thread(target=lambda: asyncio.run(run_ws_server()), daemon=True).start()
 
 
 def start_server() -> NoReturn:
+    """Used by: scripts.diagnose_startup (at import), start_llm.main,
+    zena_mode.server (at import).
+
+    Effects: runs other processes.
+    """
     global MODEL_PATH, SERVER_PROCESS, EXPERT_PROCESSES, PENDING_MODEL_SWAP
     relay = None
     # 1. Threading and Model Setup
@@ -746,16 +775,19 @@ def start_server() -> NoReturn:
         # --- UI-FIRST LAUNCH ---
         # Launch the UI immediately so the user sees something happening.
         # We pass ZENA_SKIP_PRUNE=1 to prevent the UI from killing the backend we just started.
-        if "--guard-bypass" not in sys.argv and "--no-ui" not in sys.argv:
-            # Try app.py first (current Streamlit UI), fall back to zena.py if needed
-            ui_script = config.BASE_DIR / "app.py"
-            if not ui_script.exists():
-                ui_script = config.BASE_DIR / "zena.py"
-
+        # app.py is the Flet UI. (The NiceGUI zena.py fallback was retired on
+        # 2026-11-12 to legacy/nicegui_ui/.)
+        ui_script = config.BASE_DIR / "app.py"
+        launch_ui = "--guard-bypass" not in sys.argv and "--no-ui" not in sys.argv
+        if launch_ui and not ui_script.exists():
+            safe_print(f"[!] UI not launched: {ui_script.name} is missing")
+        elif launch_ui:
             ui_env = os.environ.copy()
             ui_env["ZENA_SKIP_PRUNE"] = "1"
             ui_process = subprocess.Popen(
-                [sys.executable, "-m", "streamlit", "run", str(ui_script)],
+                # app.py is a Flet app (ft.app(...) under __main__), not Streamlit:
+                # `streamlit run app.py` never brought the UI up.
+                [sys.executable, str(ui_script)],
                 cwd=str(config.BASE_DIR),
                 env=ui_env,
                 stdout=subprocess.PIPE,

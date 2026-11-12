@@ -131,20 +131,28 @@ class AnswerEvaluator:
 
     @staticmethod
     def _split_sentences(text: str) -> List[str]:
+        """Used by: AnswerEvaluator._score_completeness."""
         from Core.constants import split_sentences
         return split_sentences(text)
 
     def _extract_key_words(self, text: str) -> List[str]:
+        """Used by: AnswerEvaluator._score_faithfulness,
+        AnswerEvaluator._score_relevance.
+        """
         from Core.constants import extract_key_words
         return extract_key_words(text, min_length=3)
 
     @staticmethod
     def _has_direct_answer_pattern(answer: str, question: str) -> bool:
+        """Used by: AnswerEvaluator._score_relevance."""
         answer_lower = answer.lower()
         patterns = [r"^yes[,.]", r"^no[,.]", r"^the answer is", r"^it is", r"^they are"]
         return any(re.search(p, answer_lower) for p in patterns)
 
     def get_statistics(self) -> Dict[str, Any]:
+        """Used by: enhanced_rag_wrapper.EnhancedRAGService.get_evaluation_stats,
+        examples.demo_quick_wins (at import).
+        """
         if not self.evaluation_history:
             return {"message": "No evaluations yet"}
 
@@ -172,6 +180,7 @@ class RetrievalEvaluator:
         relevant_docs: List[str],
         k: int = 5,
     ) -> Dict[str, float]:
+        """Only tests use it (5): nothing in the application calls it."""
         top_k = retrieved_docs[:k]
         relevant_in_top_k = len(set(top_k) & set(relevant_docs))
         precision_at_k = relevant_in_top_k / k if k > 0 else 0.0
@@ -201,6 +210,7 @@ _retrieval_evaluator = None
 
 
 def get_answer_evaluator(llm_config: Optional[Dict] = None) -> AnswerEvaluator:
+    """Used by: enhanced_rag_wrapper.EnhancedRAGService.__init__."""
     global _answer_evaluator
     if _answer_evaluator is None:
         _answer_evaluator = AnswerEvaluator(llm_config)
@@ -208,6 +218,7 @@ def get_answer_evaluator(llm_config: Optional[Dict] = None) -> AnswerEvaluator:
 
 
 def get_retrieval_evaluator() -> RetrievalEvaluator:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     global _retrieval_evaluator
     if _retrieval_evaluator is None:
         _retrieval_evaluator = RetrievalEvaluator()

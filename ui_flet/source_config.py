@@ -22,6 +22,7 @@ except Exception:
 import re as _re
 
 def normalize_url(url: str) -> str:
+    """Used by: build_config_panel.on_start_web."""
     url = url.strip()
     if not url:
         return url
@@ -70,6 +71,7 @@ def build_config_panel(page: ft.Page, state: AppState, on_rebuild) -> ft.Contain
     ]
 
     def on_source_select(e):
+        """Passed by reference from: build_config_panel."""
         label_text = e.control.label.value if hasattr(e.control.label, "value") else str(e.control.label)
         state.selected_source = label_text.lower().replace(" ", "")
         if "localfiles" in state.selected_source:
@@ -118,6 +120,7 @@ def build_config_panel(page: ft.Page, state: AppState, on_rebuild) -> ft.Contain
         )
 
         async def on_start_web(e):
+            """Passed by reference from: build_config_panel."""
             url = normalize_url(url_field.value)
             if not is_valid_url(url):
                 status_text.value = "Invalid URL"
@@ -183,6 +186,7 @@ def build_config_panel(page: ft.Page, state: AppState, on_rebuild) -> ft.Contain
         )
 
         async def on_start_folder(e):
+            """Passed by reference from: build_config_panel."""
             path = path_field.value
             if scan_folder is None:
                 status_text.value = "Error: content_extractor not loaded (check imports)"
@@ -232,6 +236,7 @@ def build_config_panel(page: ft.Page, state: AppState, on_rebuild) -> ft.Contain
         state.selected_email_subsource = getattr(state, "selected_email_subsource", "online")
 
         def on_email_subsource_select(e):
+            """Passed by reference from: build_config_panel."""
             label_text = e.control.label.value if hasattr(e.control.label, "value") else str(e.control.label)
             state.selected_email_subsource = "online" if "Online" in label_text else "local"
             on_rebuild()

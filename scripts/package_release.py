@@ -18,7 +18,8 @@ def _do_create_dist_zip_setup():
 
     # Define what to include
     INCLUDES = [
-        "zena.py",
+        "zena_flet.py",
+        "app.py",
         "requirements.txt",
         "README.md",
         "USER_MANUAL.md",
@@ -26,16 +27,14 @@ def _do_create_dist_zip_setup():
         "config.py",
         "utils.py",
         "config_system.py",
-        "security.py",
         "async_backend.py",
         "locales",  # Folder
         "ui",  # Folder
         "zena_mode",  # Folder
-        "ui_components.py",
+        "ui_flet",  # Folder
         "settings.py",
         "state_management.py",
         "zena_startup.log",  # Maybe not needed but okay
-        "experimental_voice_lab",  # Folder
         "tests",  # Include tests for verification
     ]
 

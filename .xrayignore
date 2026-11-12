@@ -14,3 +14,5 @@ rag_verification_storage/
 conversation_cache/
 models/
 data/
+# NiceGUI UI retired 2026-11-12 (kept for reference, not run)
+legacy/

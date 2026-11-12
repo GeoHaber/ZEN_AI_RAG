@@ -328,6 +328,7 @@ class ConversationDB:
             ]
 
     def close(self):
+        """Only tests use it (4): nothing in the application calls it."""
         if self.conn:
             self.conn.close()
 

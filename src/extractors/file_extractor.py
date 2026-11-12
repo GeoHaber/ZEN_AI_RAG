@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 # Optional heavy imports
 def _try_import(name):
+    """Used by: src.extractors.file_extractor (at import)."""
     try:
         return __import__(name)
     except ImportError:
@@ -37,12 +38,14 @@ except ImportError:
 
 
 def _read_text_file(path: Path) -> str:
+    """Used by: FolderScanner._extract_file, _extract_csv, _extract_html_file."""
     raw = path.read_bytes()
     enc = _chardet.detect(raw[:10000]).get("encoding") or "utf-8" if _chardet else "utf-8"
     return raw.decode(enc, errors="replace")
 
 
 def _get_excel_rag_limits() -> Tuple[int, int]:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     try:
         from config_system import config
 
@@ -53,6 +56,7 @@ def _get_excel_rag_limits() -> Tuple[int, int]:
 
 
 def _extract_pdf(path: Path) -> Tuple[str, List[Dict]]:
+    """Passed by reference from: _get_file_extractor."""
     images = []
     if _pdfplumber:
         try:
@@ -94,6 +98,7 @@ def _extract_pdf(path: Path) -> Tuple[str, List[Dict]]:
 
 
 def _extract_docx(path: Path) -> Tuple[str, List[Dict]]:
+    """Passed by reference from: _get_file_extractor."""
     if not _docx:
         return "[DOCX error]", []
     try:
@@ -108,6 +113,7 @@ def _extract_docx(path: Path) -> Tuple[str, List[Dict]]:
 
 
 def _extract_xlsx_sheets(path: Path):
+    """Used by: _extract_xlsx, ingest_excel_file_to_row_sources."""
     if not _openpyxl:
         return []
     try:
@@ -128,11 +134,13 @@ def _extract_xlsx_sheets(path: Path):
 
 
 def _extract_xlsx(path: Path) -> str:
+    """Passed by reference from: _get_file_extractor."""
     sheets = _extract_xlsx_sheets(path)
     return _sanitize_text("\n".join([f"\n## Sheet: {n}\n" + _rows_to_markdown_table(r) for n, r, _ in sheets]))
 
 
 def _extract_pptx(path: Path) -> Tuple[str, List[Dict]]:
+    """Passed by reference from: _get_file_extractor."""
     if not _pptx:
         return "[PPTX error]", []
     try:
@@ -144,6 +152,7 @@ def _extract_pptx(path: Path) -> Tuple[str, List[Dict]]:
 
 
 def _extract_rtf(path: Path) -> str:
+    """Passed by reference from: _get_file_extractor."""
     if not _striprtf:
         return "[RTF error]"
     try:
@@ -155,6 +164,7 @@ def _extract_rtf(path: Path) -> str:
 
 
 def _extract_csv(path: Path) -> str:
+    """Passed by reference from: _get_file_extractor."""
     try:
         raw = _read_text_file(path)
         dialect = csv.Sniffer().sniff(raw[:2000])
@@ -166,6 +176,7 @@ def _extract_csv(path: Path) -> str:
 
 
 def _extract_html_file(path: Path) -> Tuple[str, List[Dict]]:
+    """Passed by reference from: _get_file_extractor."""
     from .web_extractor import _html_converter
 
     try:
@@ -176,6 +187,7 @@ def _extract_html_file(path: Path) -> Tuple[str, List[Dict]]:
 
 
 def _get_file_extractor(suffix: str):
+    """Used by: FolderScanner._collect_files, FolderScanner._extract_file."""
     suffix = suffix.lower()
     RICH = {
         ".pdf": _extract_pdf,
@@ -197,6 +209,7 @@ def _get_file_extractor(suffix: str):
 
 
 class FolderScanner:
+    """Created by: content_extractor.scan_folder."""
     def __init__(
         self,
         max_depth=5,
@@ -212,6 +225,7 @@ class FolderScanner:
         self.unknown_extensions = {}
 
     def scan(self, folder, progress_callback=None, completed_items=None):
+        """Used by: content_extractor.scan_folder."""
         root_path = Path(folder).resolve()
         files = self._collect_files(root_path, root_path, self.max_depth)[: self.max_files]
         all_text, all_sources = [], []
@@ -234,6 +248,7 @@ class FolderScanner:
         return "\n\n".join(all_text), [], all_sources
 
     def _collect_files(self, root, folder, max_depth, depth=0):
+        """Used by: FolderScanner.scan."""
         if depth >= max_depth:
             return []
         files = []
@@ -250,6 +265,7 @@ class FolderScanner:
         return files
 
     def _extract_file(self, path: Path):
+        """Used by: FolderScanner.scan."""
         ext = path.suffix.lower()
         extractor = _get_file_extractor(ext)
         if not extractor:
@@ -267,6 +283,7 @@ class FolderScanner:
 
 def ingest_excel_file_to_row_sources(fpath, folder_path, max_data_rows=9999, file_size_kb=0.0):
     # Simplified version for now
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     sheets = _extract_xlsx_sheets(fpath)
     res = []
     for sn, rows, _ in sheets:

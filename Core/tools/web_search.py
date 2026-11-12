@@ -137,6 +137,7 @@ def _search_bing(query: str, max_results: int = 5) -> List[Dict]:
                 self._in_title = False
 
             def handle_starttag(self, tag, attrs):
+                """Nothing in this repository refers to it: an entry point, public API, or unused."""
                 if tag == "h2":
                     self._in_title = True
                 if tag == "a" and self._in_title:
@@ -146,10 +147,12 @@ def _search_bing(query: str, max_results: int = 5) -> List[Dict]:
                         self._current_url = href
 
             def handle_data(self, data):
+                """Nothing in this repository refers to it: an entry point, public API, or unused."""
                 if self._in_title and data.strip():
                     self._current_title += data
 
             def handle_endtag(self, tag):
+                """Nothing in this repository refers to it: an entry point, public API, or unused."""
                 if tag == "h2" and self._in_title:
                     if self._current_url and self._current_title.strip():
                         self.results.append(

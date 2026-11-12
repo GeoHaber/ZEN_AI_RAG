@@ -24,6 +24,7 @@ CREATE_TIME_TOLERANCE_S = 2.0
 
 
 def load_registry(path) -> dict:
+    """Called dynamically: by name, through a table, or by a framework."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -43,6 +44,7 @@ def protected_pids() -> set:
 
 
 def is_owned(pid, entries: dict) -> bool:
+    """Used by: owned_pids, utils.ProcessManager.prune_owned."""
     if not psutil or not pid:
         return False
     info = entries.get(str(pid))
@@ -169,13 +171,16 @@ else:
     import fcntl
 
     def _lock(fh):
+        """Used by: registry_lock."""
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def _unlock(fh):
+        """Used by: registry_lock."""
         fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def describe(pid) -> str:
+    """Used by: utils.ProcessManager.get_zombies, utils.kill_process_by_port."""
     try:
         return f"{psutil.Process(pid).name()} (PID {pid})"
     except Exception:

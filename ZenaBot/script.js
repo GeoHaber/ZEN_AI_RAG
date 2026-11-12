@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const config = {
         botName: "Zena",
         botIcon: "ri-customer-service-2-fill", // Using a reliable icon
-        welcomeMessage: "👋 Bun venit!<br><br>Dacă aveți nevoie de o programare sau de informații despre spital, sunt aici.<br><br>Nu uitați că încă învăț, așa că este posibil ca ocazional să fac greșeli.<br><br>Cum vă pot ajuta astăzi?",
+        welcomeMessage: "👋 Bun venit!\n\nDacă aveți nevoie de o programare sau de informații despre spital, sunt aici.\n\nNu uitați că încă învăț, așa că este posibil ca ocazional să fac greșeli.\n\nCum vă pot ajuta astăzi?",
         quickQuestions: [
             "Cum pot face o programare?",
             "Ce servicii oferă spitalul?",
@@ -52,25 +52,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function makeAvatar() {
+        // Built with DOM calls, not innerHTML: nothing here is parsed as markup.
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        const icon = document.createElement('i');
+        icon.className = config.botIcon;
+        avatar.appendChild(icon);
+        return avatar;
+    }
+
     function renderMessage(text, sender) {
         const row = document.createElement('div');
         row.className = `message-row ${sender}`;
 
-        let avatarHtml = '';
-        if (sender === 'bot') {
-            avatarHtml = `
-                <div class="message-avatar">
-                   <i class="${config.botIcon}"></i>
-                </div>
-            `;
-        }
-
+        // The user's text and the model's reply are plain text: textContent, never
+        // innerHTML (both are attacker-controllable). Line breaks come from \n.
         const bubble = document.createElement('div');
         bubble.className = 'message-bubble';
-        bubble.innerHTML = text;
+        bubble.style.whiteSpace = 'pre-line';
+        bubble.textContent = text;
 
         if (sender === 'bot') {
-            row.innerHTML = avatarHtml;
+            row.appendChild(makeAvatar());
             row.appendChild(bubble);
         } else {
             row.appendChild(bubble); // User doesn't show avatar usually, or add if needed
@@ -85,16 +89,15 @@ document.addEventListener('DOMContentLoaded', () => {
         row.id = 'typing-indicator-row';
         row.className = 'message-row bot';
 
-        row.innerHTML = `
-            <div class="message-avatar">
-                <i class="${config.botIcon}"></i>
-            </div>
-            <div class="typing-indicator">
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-            </div>
-        `;
+        row.appendChild(makeAvatar());
+        const typing = document.createElement('div');
+        typing.className = 'typing-indicator';
+        for (let i = 0; i < 3; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'typing-dot';
+            typing.appendChild(dot);
+        }
+        row.appendChild(typing);
 
         messagesContainer.appendChild(row);
         scrollToBottom();
@@ -106,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderQuickActions() {
-        quickActionsContainer.innerHTML = '';
+        quickActionsContainer.replaceChildren();
         config.quickQuestions.forEach(q => {
             const btn = document.createElement('button');
             btn.className = 'quick-btn';

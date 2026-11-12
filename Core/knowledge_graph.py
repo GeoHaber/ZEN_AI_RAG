@@ -144,10 +144,15 @@ class KnowledgeGraph:
         self._init_db()
 
     def _init_db(self):
+        """Used by: KnowledgeGraph.__init__."""
         with sqlite3.connect(self.db_path) as conn:
             conn.executescript(_SCHEMA_SQL)
 
     def _get_conn(self) -> sqlite3.Connection:
+        """Used by: KnowledgeGraph.add_triples, KnowledgeGraph.expand_entities,
+        KnowledgeGraph.find_entities, KnowledgeGraph.get_chunk_ids_for_entities
+        and 4 more.
+        """
         conn = sqlite3.connect(self.db_path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         return conn

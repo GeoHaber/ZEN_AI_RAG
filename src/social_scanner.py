@@ -613,6 +613,7 @@ async def scan_discord_live(
 
     @client.event
     async def on_ready():
+        """Called dynamically: by name, through a table, or by a framework."""
         nonlocal fetch_done
         try:
             channel = client.get_channel(channel_id)

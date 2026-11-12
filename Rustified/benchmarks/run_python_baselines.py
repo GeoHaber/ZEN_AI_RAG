@@ -251,6 +251,9 @@ class RAGRATBaselineBenchmarks:
             }
 
             def load_docs():
+                """Passed by reference from:
+                RAGRATBaselineBenchmarks.benchmark_rag_integration.
+                """
                 for doc_id, content in test_docs.items():
                     rag_int.add_document(doc_id, content)
 
@@ -307,6 +310,9 @@ class RAGRATBaselineBenchmarks:
             print("📊 Test 1: Config Initialization & Access")
 
             def config_ops():
+                """Passed by reference from:
+                RAGRATBaselineBenchmarks.benchmark_config_parsing.
+                """
                 cfg = ConfigManager()
                 _ = cfg.get("max_tokens", 512)
                 _ = cfg.get("temperature", 0.7)
@@ -403,6 +409,7 @@ class RAGRATBaselineBenchmarks:
 
 
 def main():
+    """Used by: Rustified.benchmarks.run_python_baselines (at import)."""
     benchmarks = RAGRATBaselineBenchmarks()
     benchmarks.run_all_benchmarks()
 

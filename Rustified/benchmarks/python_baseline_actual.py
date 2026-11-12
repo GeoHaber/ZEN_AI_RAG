@@ -200,6 +200,7 @@ class RAGRATAdaptedBenchmarks:
             print("📊 Test 1: Config Retrieval & Validation")
 
             def config_ops():
+                """Passed by reference from: RAGRATAdaptedBenchmarks.benchmark_config."""
                 cfg = get_inference_config()
                 validate_config(cfg)
                 return cfg
@@ -314,6 +315,7 @@ class RAGRATAdaptedBenchmarks:
 
 
 def main():
+    """Used by: Rustified.benchmarks.python_baseline_actual (at import)."""
     print("\n🚀 Starting Phase 2: Python Baseline Establishment\n")
 
     benchmarks = RAGRATAdaptedBenchmarks()

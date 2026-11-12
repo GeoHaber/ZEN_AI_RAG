@@ -28,6 +28,7 @@ class UIState:
             return val
 
     def set(self, key: str, value: Any) -> None:
+        """Only tests use it (1): nothing in the application calls it."""
         with self._lock:
             self._state[key] = value
 

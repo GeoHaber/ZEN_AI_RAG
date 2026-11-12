@@ -109,6 +109,7 @@ def _run_tray(proc: subprocess.Popen):
             webbrowser.open(URL)
 
         def on_quit(_icon, _item):
+            """Passed by reference from: _run_tray."""
             log.info("Quit requested — stopping RAG_RAT…")
             _icon.stop()
             proc.terminate()
@@ -138,6 +139,10 @@ def _run_tray(proc: subprocess.Popen):
 
 
 def main():
+    """Used by: src.rag_rat_launcher (at import).
+
+    Effects: runs other processes.
+    """
     log.info("=" * 60)
     log.info("  RAG_RAT Pro — Starting…")
     log.info(f"  App root : {APP_ROOT}")
@@ -183,6 +188,7 @@ def main():
 
     # Stream streamlit logs to our log
     def _stream_logs():
+        """Passed by reference from: main."""
         for line in proc.stdout:
             line = line.rstrip()
             if line:

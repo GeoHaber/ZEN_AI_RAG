@@ -106,6 +106,7 @@ class HTMLToStructuredMarkdown:
         return text.strip()
 
     def _is_noise_element(self, element: Tag) -> bool:
+        """Used by: HTMLToStructuredMarkdown._walk."""
         if element.name in ("body", "html"):
             return False
 
@@ -134,6 +135,7 @@ class HTMLToStructuredMarkdown:
         return False
 
     def _walk(self, element, parts: list, depth: int = 0):
+        """Used by: HTMLToStructuredMarkdown.convert."""
         if isinstance(element, str):
             stripped = element.strip()
             if stripped and not self._COMMENT_ARTEFACT_RE.match(stripped):
@@ -246,6 +248,7 @@ class HTMLToStructuredMarkdown:
             self._walk(child, parts, depth)
 
     def _inline_text(self, element) -> str:
+        """Used by: HTMLToStructuredMarkdown._walk."""
         parts = []
         for child in element.children:
             if isinstance(child, str):
@@ -271,6 +274,7 @@ class HTMLToStructuredMarkdown:
         return "".join(parts)
 
     def _table_to_markdown(self, table: Tag) -> str:
+        """Used by: HTMLToStructuredMarkdown._walk."""
         rows = []
         for tr in table.find_all("tr"):
             cells = []
@@ -285,6 +289,7 @@ class HTMLToStructuredMarkdown:
         return _rows_to_markdown_table(rows)
 
     def _list_to_markdown(self, element: Tag, parts: list, ordered: bool = False, indent: int = 0):
+        """Used by: HTMLToStructuredMarkdown._walk."""
         prefix_space = "  " * indent
         counter = 1
         for li in element.find_all("li", recursive=False):

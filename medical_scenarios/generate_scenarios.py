@@ -133,6 +133,10 @@ Before and after patient contact, hand hygiene is required. Remove rings and wri
 
 
 def main():
+    """Used by: medical_scenarios.generate_scenarios (at import).
+
+    Effects: writes files.
+    """
     print("Generating medical scenario documents...")
     for s in SCENARIOS:
         path = DATA_DIR / f"{s['id']}.txt"

@@ -84,6 +84,7 @@ def is_newer(remote_tag: str, local_tag: str) -> bool:
 
     def parse_version(tag: str):
         # Extract digits: b4100 -> 4100, v1.2.3 -> (1, 2, 3)
+        """Used by: is_newer."""
         digits = re.findall(r"\d+", tag)
         return tuple(map(int, digits))
 
@@ -129,15 +130,16 @@ def perform_swap(target_path: str, new_path: str):
     """
     target = Path(target_path)
     new_bin = Path(new_path)
-    backup = target.with_suffix(".bak")
 
     if not new_bin.exists():
         raise FileNotFoundError(f"New binary not found at {new_path}")
 
-    # 1. Backup current (if exists)
+    # 1. Backup current (if exists) under a free name: an older .bak may be the only
+    #    working copy left by a failed update, so it is never deleted.
     if target.exists():
-        if backup.exists():
-            backup.unlink()  # Delete old backup
+        from utils import next_free_backup
+
+        backup = next_free_backup(target.with_suffix(".bak"))
         os.rename(target, backup)
         logger.info(f"Backed up current binary to {backup.name}")
 

@@ -138,6 +138,10 @@ class HardwareProfile:
 
 
 def _detect_cpu_brand() -> str:
+    """Used by: detect_hardware.
+
+    Effects: runs other processes.
+    """
     system = platform.system()
     try:
         if system == "Windows":
@@ -169,12 +173,17 @@ def _detect_cpu_brand() -> str:
 
 
 def _detect_ram_gb() -> float:
+    """Used by: _detect_available_ram_gb, _detect_gpu, detect_hardware.
+
+    Effects: runs other processes.
+    """
     system = platform.system()
     try:
         if system == "Windows":
             import ctypes
 
             class MEMORYSTATUSEX(ctypes.Structure):
+                """Created by: _detect_ram_gb."""
                 _fields_ = [
                     ("dwLength", ctypes.c_ulong),
                     ("dwMemoryLoad", ctypes.c_ulong),
@@ -210,12 +219,14 @@ def _detect_ram_gb() -> float:
 
 
 def _detect_available_ram_gb() -> float:
+    """Used by: detect_hardware."""
     system = platform.system()
     try:
         if system == "Windows":
             import ctypes
 
             class MEMORYSTATUSEX(ctypes.Structure):
+                """Created by: _detect_available_ram_gb."""
                 _fields_ = [
                     ("dwLength", ctypes.c_ulong),
                     ("dwMemoryLoad", ctypes.c_ulong),
@@ -318,6 +329,10 @@ def _detect_gpu() -> Tuple[str, float]:
 
 
 def _detect_avx() -> Tuple[bool, bool]:
+    """Used by: detect_hardware.
+
+    Effects: runs other processes.
+    """
     system = platform.system()
     avx2, avx512 = False, False
     try:
@@ -604,6 +619,10 @@ _UA = {"User-Agent": "ZEN_RAG/3.8"}
 
 
 def _ensure_cache_dir():
+    """Used by: _write_cache.
+
+    Effects: writes files.
+    """
     try:
         _CACHE_DIR.mkdir(parents=True, exist_ok=True)
     except Exception as exc:
@@ -611,11 +630,13 @@ def _ensure_cache_dir():
 
 
 def _cache_path(key: str) -> Path:
+    """Used by: _read_cache, _write_cache."""
     safe = re.sub(r"[^\w\-.]", "_", key)
     return _CACHE_DIR / f"{safe}.json"
 
 
 def _read_cache(key: str, ttl: int = _CACHE_TTL) -> Optional[Any]:
+    """Used by: get_trending_models, search_huggingface."""
     p = _cache_path(key)
     if not p.exists():
         return None
@@ -629,6 +650,10 @@ def _read_cache(key: str, ttl: int = _CACHE_TTL) -> Optional[Any]:
 
 
 def _write_cache(key: str, payload: Any):
+    """Used by: get_trending_models, search_huggingface.
+
+    Effects: writes files.
+    """
     _ensure_cache_dir()
     try:
         _cache_path(key).write_text(
@@ -640,6 +665,10 @@ def _write_cache(key: str, payload: Any):
 
 
 def _hf_get(params: Dict[str, Any], timeout: int = 12) -> List[Dict]:
+    """Used by: get_trending_models, search_huggingface.
+
+    Effects: uses the network.
+    """
     qs = "&".join(f"{k}={v}" for k, v in params.items())
     url = f"{_HF_API}?{qs}"
     req = urllib.request.Request(url, headers=_UA)
@@ -805,6 +834,7 @@ def enrich_with_popularity(model: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def fmt_downloads(n) -> str:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     if isinstance(n, str):
         return n
     if n >= 1_000_000:
@@ -815,6 +845,7 @@ def fmt_downloads(n) -> str:
 
 
 def fmt_likes(n) -> str:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     if isinstance(n, str):
         return n
     if n >= 1_000:
@@ -823,6 +854,7 @@ def fmt_likes(n) -> str:
 
 
 def fmt_size(gb: float) -> str:
+    """Nothing in this repository refers to it: an entry point, public API, or unused."""
     if gb < 1:
         return f"{gb * 1024:.0f} MB"
     return f"{gb:.1f} GB"
@@ -844,6 +876,7 @@ class ModelMarketplace:
     _lock = RLock()
 
     def __new__(cls):
+        """Called dynamically: by name, through a table, or by a framework."""
         with cls._lock:
             if cls._instance is None:
                 cls._instance = super().__new__(cls)
@@ -1000,6 +1033,7 @@ class ModelMarketplace:
         try:
 
             def _report(block_num, block_size, total_size):
+                """Passed by reference from: ModelMarketplace.download_model."""
                 if total_size > 0:
                     pct = min(100.0, block_num * block_size * 100 / total_size)
                     self._download_tasks[task_id]["progress"] = pct

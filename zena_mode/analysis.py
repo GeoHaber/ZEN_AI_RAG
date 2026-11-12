@@ -10,6 +10,7 @@ logger = logging.getLogger("Analysis")
 
 
 def analyze_file(path: Path) -> Dict[str, Any]:
+    """Used by: analyze_and_write_report."""
     result = {"path": str(path), "issues": []}
     try:
         if not path.exists() or not path.is_file():
@@ -62,6 +63,11 @@ def analyze_file(path: Path) -> Dict[str, Any]:
 
 
 def analyze_and_write_report(files: List[str], job_id: str = None) -> Dict[str, Any]:
+    """Used by: batch_manager.BatchManager.start_job._run, tools.debug_analysis
+    (at import).
+
+    Effects: writes files.
+    """
     report = {"job_id": job_id, "files": [], "summary": {}}
     for f in files:
         # validate path — ensure it's under BASE_DIR to prevent path traversal

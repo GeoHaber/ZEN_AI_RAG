@@ -296,6 +296,7 @@ app.include_router(_models_router)
 
 
 def main():
+    """Used by: src.api_server (at import)."""
     parser = argparse.ArgumentParser(
         description="ZEN_RAG OpenAI-Compatible API Server v3.5",
         formatter_class=argparse.RawDescriptionHelpFormatter,

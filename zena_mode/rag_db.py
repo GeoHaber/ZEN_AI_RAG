@@ -61,10 +61,12 @@ class RAGDatabase:
             self.conn.execute("CREATE INDEX IF NOT EXISTS idx_doc_hash ON documents(content_hash)")
 
     def close(self):
+        """Called dynamically: by name, through a table, or by a framework."""
         if self.conn:
             self.conn.close()
 
     def document_exists(self, content_hash: str) -> bool:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         with self._lock:
             cursor = self.conn.execute("SELECT 1 FROM documents WHERE content_hash = ?", (content_hash,))
             return cursor.fetchone() is not None
@@ -155,6 +157,7 @@ class RAGDatabase:
         return results
 
     def get_chunk_text(self, chunk_id: int) -> str:
+        """Nothing in this repository refers to it: an entry point, public API, or unused."""
         cursor = self.conn.execute("SELECT text FROM chunks WHERE id = ?", (chunk_id,))
         row = cursor.fetchone()
         return row["text"] if row else ""

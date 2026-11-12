@@ -1,5 +1,17 @@
 # -*- coding: utf-8 -*-
-# This is a new section for auto-install and self-check logic
+"""
+start_llm.py - ZenAI Orchestrator
+=================================
+The master control script for ZenAI. Responsibilities:
+1. Hardware Profiling & Tuning
+2. Atomic Binary Updates
+3. Zombie Process Pruning
+4. Process Lifecycle Management (Engine + UI)
+
+Strictly follows zena_master_spec.md v3.1.
+"""
+
+# --- Auto-install and self-check (run only when launched; see __main__) ---
 
 import subprocess
 import sys
@@ -108,20 +120,6 @@ def bootstrap_dependencies():
     patched_requirements = patch_requirements_for_hardware(find_requirements_file(), profile["type"])
     check_and_install_requirements(patched_requirements)
 
-# -*- coding: utf-8 -*-
-"""
-start_llm.py - ZenAI Orchestrator
-=================================
-The master control script for ZenAI. Responsibilities:
-1. Hardware Profiling & Tuning
-2. Atomic Binary Updates
-3. Zombie Process Pruning
-4. Process Lifecycle Management (Engine + UI)
-
-Strictly follows zena_master_spec.md v3.1.
-"""
-# import os
-# import sys
 import time
 
 # import subprocess
@@ -212,21 +210,24 @@ def atomic_update_check():
     """Checks for _bin/llama-server.exe.new and performs atomic swap."""
     exe_path = config.BIN_DIR / "llama-server.exe"
     new_path = config.BIN_DIR / "llama-server.exe.new"
-    bak_path = config.BIN_DIR / "llama-server.exe.bak"
 
     if new_path.exists():
         safe_print(f"{EMOJI['loading']} Found engine update! Performing atomic swap...")
+        bak_path = None
         try:
             if exe_path.exists():
-                if bak_path.exists():
-                    os.remove(bak_path)
+                from utils import next_free_backup
+
+                # Never delete an older .bak: after a failed update it may be the only working engine.
+                bak_path = next_free_backup(config.BIN_DIR / "llama-server.exe.bak")
                 os.rename(exe_path, bak_path)
+                safe_print(f"{EMOJI['info']} Previous engine kept as {bak_path.name}")
             os.rename(new_path, exe_path)
             safe_print(f"{EMOJI['success']} Engine updated successfully.")
         except Exception as e:
             safe_print(f"{EMOJI['error']} Atomic update failed: {e}")
             # Recovery: if we renamed to bak but new failed, swap back
-            if not exe_path.exists() and bak_path.exists():
+            if not exe_path.exists() and bak_path is not None and bak_path.exists():
                 os.rename(bak_path, exe_path)
 
 
