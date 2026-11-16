@@ -62,6 +62,14 @@ def shared_ui_route(filename):
     """Called dynamically: by name, through a table, or by a framework."""
     from flask import send_from_directory
     shared_dir = Path(__file__).parent.parent / "zen_core_libs" / "zen_core_libs" / "ui"
+    if not shared_dir.is_dir():
+        try:
+            import zen_core_libs.ui as _zui
+            shared_dir = Path(_zui.__file__).resolve().parent
+        except Exception:
+            sibling = Path(__file__).resolve().parents[2] / "zen_core_libs" / "zen_core_libs" / "ui"
+            if sibling.is_dir():
+                shared_dir = sibling
     return send_from_directory(str(shared_dir), filename)
 
 SITES_FILE = Path("sites.json")
@@ -1305,6 +1313,68 @@ def chat_compare():
         mimetype="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.post("/api/voice/transcribe")
+def voice_transcribe():
+    """Proxy microphone audio to :8800/v1/audio/transcriptions with language auto-detection."""
+    audio = request.get_data()
+    if not audio:
+        return jsonify({"error": "empty audio body"}), 400
+    lang = (request.headers.get("X-Audio-Language") or "auto").strip() or "auto"
+    content_type = request.headers.get("Content-Type") or "audio/webm"
+    try:
+        import requests
+        from zen_core_libs.llm.client import connect
+        broker = connect("zen_ai_rag", timeout=3.0)
+        resp = requests.post(
+            f"{broker._base}/v1/audio/transcriptions?response_format=verbose_json",
+            data=audio,
+            headers={
+                "Authorization": f"Bearer {broker._key}",
+                "Content-Type": content_type,
+                "X-Audio-Language": lang,
+            },
+            timeout=30.0,
+        )
+    except Exception as exc:
+        return jsonify({"error": f"voice broker unavailable: {exc}"}), 503
+    if resp.status_code != 200:
+        return jsonify({"error": f"STT failed ({resp.status_code})"}), 502
+    data = resp.json()
+    return jsonify({"text": data.get("text", ""), "language": data.get("language", lang)})
+
+
+@app.post("/api/voice/speak")
+def voice_speak():
+    """Proxy TTS synthesis to :8800/v1/audio/speech (Supertonic 3 / Kokoro)."""
+    payload = request.get_json(silent=True) or {}
+    text = (payload.get("input") or payload.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "missing 'input'"}), 400
+    body = {"input": text}
+    if payload.get("language"):
+        body["language"] = payload["language"]
+    if payload.get("voice"):
+        body["voice"] = payload["voice"]
+    try:
+        import requests
+        from zen_core_libs.llm.client import connect
+        broker = connect("zen_ai_rag", timeout=3.0)
+        resp = requests.post(
+            f"{broker._base}/v1/audio/speech",
+            json=body,
+            headers={
+                "Authorization": f"Bearer {broker._key}",
+                "Content-Type": "application/json",
+            },
+            timeout=30.0,
+        )
+    except Exception as exc:
+        return jsonify({"error": f"voice broker unavailable: {exc}"}), 503
+    if resp.status_code != 200:
+        return jsonify({"error": f"TTS failed ({resp.status_code})"}), 502
+    return Response(resp.content, status=200, mimetype="audio/wav")
 
 
 # ── entrypoint ────────────────────────────────────────────────────────────

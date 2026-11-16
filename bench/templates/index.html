@@ -508,8 +508,68 @@ main{height:calc(100vh - var(--top));display:flex;flex-direction:column;overflow
 document.addEventListener('DOMContentLoaded', function() {
   var chatCom = document.getElementById('zenChatComponent');
   if(chatCom){
+    var lastDetectedLang = '';
     chatCom.addEventListener('zen-submit', function(e){
+      if (!chatCom._lastVoiceLang) lastDetectedLang = '';
       sendChat(e.detail.text);
+    });
+    chatCom.addEventListener('zen-transcribe', async function(e){
+      var d = e.detail || {};
+      try {
+        var r = await fetch('/api/voice/transcribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': (d.blob && d.blob.type) || 'audio/webm',
+            'X-Audio-Language': 'auto',
+          },
+          body: d.blob,
+        });
+        var data = await r.json();
+        if (!r.ok) {
+          if (d.onError) d.onError(data.error || ('HTTP ' + r.status));
+          return;
+        }
+        lastDetectedLang = (data.language || '').trim();
+        if (d.onText) d.onText(data.text || '', lastDetectedLang);
+      } catch (err) {
+        if (d.onError) d.onError(String(err));
+      }
+    });
+    var activeAudio = null;
+    var activeAudioUrl = null;
+    chatCom.addEventListener('zen-speak', async function(e){
+      var d = e.detail || {};
+      var lang = (d.language || lastDetectedLang || 'na').trim() || 'na';
+      var clean = String(d.text || '')
+        .replace(/```[\s\S]*?```/g, ' code block omitted ')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/[#*_~>\[\]]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return;
+      if (activeAudio) { try { activeAudio.pause(); } catch (_) {} activeAudio = null; }
+      if (activeAudioUrl) { try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {} activeAudioUrl = null; }
+      try {
+        var r = await fetch('/api/voice/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input: clean, language: lang }),
+        });
+        if (!r.ok) throw new Error('TTS HTTP ' + r.status);
+        var wav = await r.blob();
+        activeAudioUrl = URL.createObjectURL(wav);
+        activeAudio = new Audio(activeAudioUrl);
+        await activeAudio.play();
+      } catch (_) {
+        if (window.speechSynthesis) {
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(clean);
+            if (lang && lang !== 'na') u.lang = lang;
+            window.speechSynthesis.speak(u);
+          } catch (__) {}
+        }
+      }
     });
     chatCom.addEventListener('zen-close', function(e){
       // Toggle widget close / go back
