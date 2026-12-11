@@ -1,0 +1,16 @@
+{
+  "conflict_id": "e979923c5731",
+  "new_text": "Document number 2 with unique content here",
+  "existing_text": "Document number 0 with unique content here",
+  "similarity": 0.8657927505074237,
+  "new_source": "test2",
+  "existing_source": "test0",
+  "new_title": "T2",
+  "existing_title": "T0",
+  "detected_at": 1794427957.834093,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

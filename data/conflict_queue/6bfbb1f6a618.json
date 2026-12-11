@@ -1,0 +1,16 @@
+{
+  "conflict_id": "6bfbb1f6a618",
+  "new_text": "eased in 2013) compile to C and C++ respectively. Performance A performance comparison among various Python implementations, using a non-numerical (combinatorial) workload, was presented at EuroSciPy '13. [ 181 ] In addition, Python's performance relative to other programming languages is benchmarked by The Computer Language Benchmarks Game . [ 182 ] There are several approaches to optimizing Python performance, despite the inherent slowness of an interpreted language .",
+  "existing_text": "ilation to speed up execution of Python programs. [ 158 ] Cinder is a performance-oriented fork of CPython 3.8 that features a number of optimizations, including bytecode inline caching, eager evaluation of coroutines, a method-at-a-time JIT , and an experimental bytecode compiler. [ 159 ] The Snek [ 160 ] [ 161 ] [ 162 ] embedded computing language \"is Python-inspired, but it is not Python.",
+  "similarity": 0.7555238654915213,
+  "new_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "existing_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "new_title": "Python (programming language) - Wikipedia",
+  "existing_title": "Python (programming language) - Wikipedia",
+  "detected_at": 1794434596.8925104,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

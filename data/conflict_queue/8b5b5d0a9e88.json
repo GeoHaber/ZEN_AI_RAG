@@ -1,0 +1,16 @@
+{
+  "conflict_id": "8b5b5d0a9e88",
+  "new_text": "programs with the .NET Common Language Runtime . [ 178 ] An alpha version (released in 2021), is available for \"Python 3.4, although features and behaviors from later versions may be included.\" [ 179 ] Jython compiles Python 2.7 to Java bytecode, allowing the use of Java libraries from a Python program. [ 180 ] Pyrex (last released in 2010) and Shed Skin (last released in 2013) compile to C and C++ respectively.",
+  "existing_text": "] compiles a subset of Python 3 to C++ ( C++17 ). There are also specialized compilers: MyHDL is a Python-based hardware description language (HDL) that converts MyHDL code to Verilog or VHDL code. Some older projects existed, as well as compilers not designed for use with Python 3.x and related syntax: Google's Grumpy transpiles Python 2 to Go . [ 175 ] [ 176 ] [ 177 ] The latest release was in 2017. IronPython allows running Python 2.7 programs with the .NET Common Language Runtime .",
+  "similarity": 0.761904755326388,
+  "new_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "existing_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "new_title": "Python (programming language) - Wikipedia",
+  "existing_title": "Python (programming language) - Wikipedia",
+  "detected_at": 1794434596.8902295,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

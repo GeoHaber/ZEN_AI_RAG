@@ -1,0 +1,16 @@
+{
+  "conflict_id": "3374815655c4",
+  "new_text": "Batch 3 document 6 unique content here",
+  "existing_text": "Batch 3 document 0 unique content here",
+  "similarity": 0.8987311371883681,
+  "new_source": "batch3_6",
+  "existing_source": "batch3_0",
+  "new_title": "T6",
+  "existing_title": "T0",
+  "detected_at": 1794434520.8598714,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

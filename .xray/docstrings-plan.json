@@ -1,0 +1,1331 @@
+{
+  "root": "C:\\Users\\dvdze\\Desktop\\GitHub\\GeoHab\\ZEN_AI_RAG",
+  "fixes": [
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/answer_refinement.py",
+      "line": 0,
+      "description": "1 docstring(s): AnswerRefinementEngine._consistency_prompt",
+      "docstrings": {
+        "AnswerRefinementEngine._consistency_prompt": "Used by: AnswerRefinementEngine.refine."
+      },
+      "before_sha256": "6c7728111cdae660f507cbe3d00f922415d230847670de183727819b97413faa",
+      "after_sha256": "0cab0a1369d38bf6c2c7e6ee73783c17b837b3920838eb48ed281cb596335dec",
+      "diff": "--- a/Core/answer_refinement.py\n+++ b/Core/answer_refinement.py\n@@ -200,6 +200,7 @@\n         )\n \n     def _consistency_prompt(self, answer: str, context: str, contradictions: List[str]) -> str:\n+        \"\"\"Used by: AnswerRefinementEngine.refine.\"\"\"\n         issues = \"\\n\".join(f\"  - {c}\" for c in contradictions)\n         return (\n             \"The answer below has internal contradictions:\\n\"\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/contextual_retrieval.py",
+      "line": 0,
+      "description": "1 docstring(s): ContextualizedChunk.__post_init__",
+      "docstrings": {
+        "ContextualizedChunk.__post_init__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "073e35b1f4653bfb18bb64680d175282ec9897df13da8db8eabfb73b29f378da",
+      "after_sha256": "1e43c0e439c006da37ca3b21712d49fccddcfe8862750e400f78d49fbdf274fb",
+      "diff": "--- a/Core/contextual_retrieval.py\n+++ b/Core/contextual_retrieval.py\n@@ -39,6 +39,7 @@\n     context_hash: str = \"\"\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.context_hash:\n             self.context_hash = hashlib.sha256(\n                 self.contextualized_text.encode()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/evaluation.py",
+      "line": 0,
+      "description": "7 docstring(s): AnswerEvaluator._extract_key_words, AnswerEvaluator._has_direct_answer_pattern, AnswerEvaluator._split_sentences, AnswerEvaluator.get_statistics, RetrievalEvaluator.calculate_metrics, get_answer_evaluator, get_retrieval_evaluator",
+      "docstrings": {
+        "get_answer_evaluator": "Used by: enhanced_rag_wrapper.EnhancedRAGService.__init__.",
+        "get_retrieval_evaluator": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "RetrievalEvaluator.calculate_metrics": "Only tests use it (5): nothing in the application calls it.",
+        "AnswerEvaluator._split_sentences": "Used by: AnswerEvaluator._score_completeness.",
+        "AnswerEvaluator._extract_key_words": "Used by: AnswerEvaluator._score_faithfulness,\nAnswerEvaluator._score_relevance.",
+        "AnswerEvaluator._has_direct_answer_pattern": "Used by: AnswerEvaluator._score_relevance.",
+        "AnswerEvaluator.get_statistics": "Used by: enhanced_rag_wrapper.EnhancedRAGService.get_evaluation_stats,\nexamples.demo_quick_wins (at import)."
+      },
+      "before_sha256": "af97a6607fe2d745ffc0a6ef03ca15f9ad009ae367ecc47c1f5ce8a2f30a7f16",
+      "after_sha256": "f2270e33adc62951c15e94b4019d20607f1a189c55c0891421f13510b0aa2eae",
+      "diff": "--- a/Core/evaluation.py\n+++ b/Core/evaluation.py\n@@ -131,20 +131,28 @@\n \n     @staticmethod\n     def _split_sentences(text: str) -> List[str]:\n+        \"\"\"Used by: AnswerEvaluator._score_completeness.\"\"\"\n         from Core.constants import split_sentences\n         return split_sentences(text)\n \n     def _extract_key_words(self, text: str) -> List[str]:\n+        \"\"\"Used by: AnswerEvaluator._score_faithfulness,\n+        AnswerEvaluator._score_relevance.\n+        \"\"\"\n         from Core.constants import extract_key_words\n         return extract_key_words(text, min_length=3)\n \n     @staticmethod\n     def _has_direct_answer_pattern(answer: str, question: str) -> bool:\n+        \"\"\"Used by: AnswerEvaluator._score_relevance.\"\"\"\n         answer_lower = answer.lower()\n         patterns = [r\"^yes[,.]\", r\"^no[,.]\", r\"^the answer is\", r\"^it is\", r\"^they are\"]\n         return any(re.search(p, answer_lower) for p in patterns)\n \n     def get_statistics(self) -> Dict[str, Any]:\n+        \"\"\"Used by: enhanced_rag_wrapper.EnhancedRAGService.get_evaluation_stats,\n+        examples.demo_quick_wins (at import).\n+        \"\"\"\n         if not self.evaluation_history:\n             return {\"message\": \"No evaluations yet\"}\n \n@@ -172,6 +180,7 @@\n         relevant_docs: List[str],\n         k: int = 5,\n     ) -> Dict[str, float]:\n+        \"\"\"Only tests use it (5): nothing in the application calls it.\"\"\"\n         top_k = retrieved_docs[:k]\n         relevant_in_top_k = len(set(top_k) & set(relevant_docs))\n         precision_at_k = relevant_in_top_k / k if k > 0 else 0.0\n@@ -201,6 +210,7 @@\n \n \n def get_answer_evaluator(llm_config: Optional[Dict] = None) -> AnswerEvaluator:\n+    \"\"\"Used by: enhanced_rag_wrapper.EnhancedRAGService.__init__.\"\"\"\n     global _answer_evaluator\n     if _answer_evaluator is None:\n         _answer_evaluator = AnswerEvaluator(llm_config)\n@@ -208,6 +218,7 @@\n \n \n def get_retrieval_evaluator() -> RetrievalEvaluator:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     global _retrieval_evaluator\n     if _retrieval_evaluator is None:\n         _retrieval_evaluator = RetrievalEvaluator()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/follow_up_generator.py",
+      "line": 0,
+      "description": "1 docstring(s): FollowUpGenerator._llm_generate",
+      "docstrings": {
+        "FollowUpGenerator._llm_generate": "Used by: FollowUpGenerator.generate."
+      },
+      "before_sha256": "b3806c29ebe0c15aec29275bdeba93be7317e467be93144a02dbde5a640b609a",
+      "after_sha256": "e9e884dc55b2578dd50764599b0cbb0dc62aed5f605a5ec4358c3c7c8f3abf09",
+      "diff": "--- a/Core/follow_up_generator.py\n+++ b/Core/follow_up_generator.py\n@@ -78,6 +78,7 @@\n         return self._template_generate(query, sources or [], n)\n \n     def _llm_generate(self, query: str, answer_snippet: str, n: int) -> List[str]:\n+        \"\"\"Used by: FollowUpGenerator.generate.\"\"\"\n         prompt = _PROMPT.format(query=query[:200], answer_snippet=answer_snippet[:400])\n \n         if hasattr(self.llm, \"query_sync\"):\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/inference_guard.py",
+      "line": 0,
+      "description": "20 docstring(s): GuardMetrics.get_crash_history, GuardMetrics.get_request_profiles, GuardMetrics.get_stats, GuardMetrics.record_call, GuardMetrics.record_crash, GuardMetrics.record_success, InferenceGuard.__aenter__, InferenceGuard.__aexit__, InferenceGuard._handle_crash, InferenceGuard._handle_success, InferenceGuard.mark, InferenceGuard.phase, InferenceGuard.set_request_info, _get_fifo_state, _get_llm_state, _get_thread_state, inference_guard.decorator, inference_guard.decorator.wrapper, inference_guard_generator.decorator, inference_guard_generator.decorator.wrapper",
+      "docstrings": {
+        "_get_fifo_state": "Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success.",
+        "_get_llm_state": "Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success.",
+        "_get_thread_state": "Used by: InferenceGuard._handle_crash.",
+        "inference_guard_generator.decorator": "Passed by reference from: inference_guard_generator.",
+        "inference_guard_generator.decorator.wrapper": "Passed by reference from: inference_guard_generator.decorator.",
+        "inference_guard.decorator": "Passed by reference from: inference_guard.",
+        "inference_guard.decorator.wrapper": "Passed by reference from: inference_guard.decorator.",
+        "InferenceGuard.set_request_info": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "InferenceGuard.mark": "Called dynamically: by name, through a table, or by a framework.",
+        "InferenceGuard.phase": "Called dynamically: by name, through a table, or by a framework.",
+        "InferenceGuard.__aenter__": "Used by: inference_guard.decorator.wrapper,\ninference_guard_generator.decorator.wrapper.",
+        "InferenceGuard.__aexit__": "Used by: inference_guard.decorator.wrapper,\ninference_guard_generator.decorator.wrapper.",
+        "InferenceGuard._handle_success": "Used by: InferenceGuard.__aexit__.",
+        "InferenceGuard._handle_crash": "Used by: InferenceGuard.__aexit__.",
+        "GuardMetrics.record_call": "Only tests use it (3): nothing in the application calls it.",
+        "GuardMetrics.record_success": "Only tests use it (2): nothing in the application calls it.",
+        "GuardMetrics.record_crash": "Only tests use it (1): nothing in the application calls it.",
+        "GuardMetrics.get_crash_history": "Only tests use it (1): nothing in the application calls it.",
+        "GuardMetrics.get_request_profiles": "Called dynamically: by name, through a table, or by a framework.",
+        "GuardMetrics.get_stats": "Only tests use it (3): nothing in the application calls it."
+      },
+      "before_sha256": "75d61da717c6b0e51375547e06382383508514ac5ee2602d85def6632967fe45",
+      "after_sha256": "fd9f1db6f125816eadf4e44561ce76ff69017769ee88d84e31cea4655963b314",
+      "diff": "--- a/Core/inference_guard.py\n+++ b/Core/inference_guard.py\n@@ -60,10 +60,12 @@\n         self._request_profiles: Deque[Dict[str, Any]] = deque(maxlen=max_profiles)\n \n     def record_call(self):\n+        \"\"\"Only tests use it (3): nothing in the application calls it.\"\"\"\n         with self._lock:\n             self.total_guarded_calls += 1\n \n     def record_success(self, elapsed_ms: float, rss_delta_mb: float, profile: Dict[str, Any]):\n+        \"\"\"Only tests use it (2): nothing in the application calls it.\"\"\"\n         with self._lock:\n             self.total_inference_ms += elapsed_ms\n             if elapsed_ms < self.fastest_ms:\n@@ -76,20 +78,24 @@\n             self._request_profiles.append(profile)\n \n     def record_crash(self, report_dict: Dict[str, Any]):\n+        \"\"\"Only tests use it (1): nothing in the application calls it.\"\"\"\n         with self._lock:\n             self.total_crashes += 1\n             self._crash_history.append(report_dict)\n \n     def get_crash_history(self) -> List[Dict[str, Any]]:\n+        \"\"\"Only tests use it (1): nothing in the application calls it.\"\"\"\n         with self._lock:\n             return list(reversed(self._crash_history))\n \n     def get_request_profiles(self, last_n: int = 20) -> List[Dict[str, Any]]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         with self._lock:\n             items = list(reversed(self._request_profiles))\n             return items[:last_n]\n \n     def get_stats(self) -> Dict[str, Any]:\n+        \"\"\"Only tests use it (3): nothing in the application calls it.\"\"\"\n         with self._lock:\n             n = self.total_guarded_calls\n             avg_ms = self.total_inference_ms / n if n > 0 else 0\n@@ -230,6 +236,7 @@\n # =========================================================================\n \n def _get_fifo_state(adapter) -> Optional[Dict[str, Any]]:\n+    \"\"\"Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success.\"\"\"\n     try:\n         inner = getattr(adapter, \"adapter\", adapter)\n         if hasattr(inner, \"get_stats\"):\n@@ -245,6 +252,7 @@\n \n \n def _get_llm_state(adapter) -> Optional[Dict[str, Any]]:\n+    \"\"\"Used by: InferenceGuard._handle_crash, InferenceGuard._handle_success.\"\"\"\n     try:\n         inner = getattr(adapter, \"adapter\", adapter)\n         llm = getattr(type(inner), \"_shared_llm\", getattr(inner, \"_shared_llm\", None))\n@@ -269,6 +277,7 @@\n \n \n def _get_thread_state() -> Dict[str, Any]:\n+    \"\"\"Used by: InferenceGuard._handle_crash.\"\"\"\n     threads = threading.enumerate()\n     return {\n         \"active_count\": len(threads),\n@@ -401,16 +410,22 @@\n         self._phase = \"pre_inference\"\n \n     def set_request_info(self, info: Dict[str, Any]):\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         self.request_info = info\n \n     def mark(self, name: str):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if self.start_time:\n             self.checkpoints[name] = round(time.time() - self.start_time, 4)\n \n     def phase(self, name: str):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         self._phase = name\n \n     async def __aenter__(self):\n+        \"\"\"Used by: inference_guard.decorator.wrapper,\n+        inference_guard_generator.decorator.wrapper.\n+        \"\"\"\n         _metrics.record_call()\n         self.start_time = time.time()\n         self.mem_before = MemorySnapshot()\n@@ -418,6 +433,9 @@\n         return self\n \n     async def __aexit__(self, exc_type, exc_val, exc_tb):\n+        \"\"\"Used by: inference_guard.decorator.wrapper,\n+        inference_guard_generator.decorator.wrapper.\n+        \"\"\"\n         elapsed = time.time() - self.start_time if self.start_time else 0\n         if exc_type is None:\n             self._handle_success(elapsed)\n@@ -426,6 +444,7 @@\n         return False\n \n     def _handle_success(self, elapsed: float):\n+        \"\"\"Used by: InferenceGuard.__aexit__.\"\"\"\n         mem_after = MemorySnapshot()\n         delta = mem_after.delta(self.mem_before)\n         rss_delta = delta.get(\"rss_delta_mb\", 0)\n@@ -464,6 +483,7 @@\n             )\n \n     def _handle_crash(self, elapsed: float, exc_type, exc_val):\n+        \"\"\"Used by: InferenceGuard.__aexit__.\"\"\"\n         mem_after = MemorySnapshot()\n         report = CrashReport(\n             operation=self.operation,\n@@ -508,8 +528,10 @@\n def inference_guard(operation: str = \"inference\", *, get_adapter=None):\n     \"\"\"Decorator wrapping an async function with crash diagnostics.\"\"\"\n     def decorator(fn: Callable):\n+        \"\"\"Passed by reference from: inference_guard.\"\"\"\n         @functools.wraps(fn)\n         async def wrapper(*args, **kwargs):\n+            \"\"\"Passed by reference from: inference_guard.decorator.\"\"\"\n             adapter = get_adapter() if get_adapter else None\n             async with InferenceGuard(operation, adapter=adapter):\n                 return await fn(*args, **kwargs)\n@@ -520,8 +542,10 @@\n def inference_guard_generator(operation: str = \"inference\", *, get_adapter=None):\n     \"\"\"Decorator for async generators (streaming endpoints).\"\"\"\n     def decorator(fn: Callable):\n+        \"\"\"Passed by reference from: inference_guard_generator.\"\"\"\n         @functools.wraps(fn)\n         async def wrapper(*args, **kwargs):\n+            \"\"\"Passed by reference from: inference_guard_generator.decorator.\"\"\"\n             adapter = get_adapter() if get_adapter else None\n             guard = InferenceGuard(operation, adapter=adapter)\n             await guard.__aenter__()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/input_guard.py",
+      "line": 0,
+      "description": "1 docstring(s): ValidationResult",
+      "docstrings": {
+        "ValidationResult": "Created by: validate_query."
+      },
+      "before_sha256": "8e41949cbd1f299a284e235fd4ae0c0d2df028faa94dea2578fe72120df4fbb0",
+      "after_sha256": "8fec644c69063493be416dd0062630735b2b300fb027c52fe3b3edc14ec6587f",
+      "diff": "--- a/Core/input_guard.py\n+++ b/Core/input_guard.py\n@@ -35,6 +35,7 @@\n \n @dataclass\n class ValidationResult:\n+    \"\"\"Created by: validate_query.\"\"\"\n     valid: bool\n     reason: Optional[str] = None\n     sanitised_text: Optional[str] = None\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/ir_metrics.py",
+      "line": 0,
+      "description": "1 docstring(s): latency_percentiles._pct",
+      "docstrings": {
+        "latency_percentiles._pct": "Used by: latency_percentiles."
+      },
+      "before_sha256": "5b88e5718fdb89e9466ba6128662e71471fab0e14a2244ea46b0514514174dc9",
+      "after_sha256": "ec4bbf9b034d638571fc3f32f0e5ecdc92ad62fb11f1d1123b70a2d116ce2ad1",
+      "diff": "--- a/Core/ir_metrics.py\n+++ b/Core/ir_metrics.py\n@@ -116,6 +116,7 @@\n     n = len(s)\n \n     def _pct(p: float) -> float:\n+        \"\"\"Used by: latency_percentiles.\"\"\"\n         idx = int(math.ceil(p / 100.0 * n)) - 1\n         return s[max(0, min(idx, n - 1))]\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/knowledge_graph.py",
+      "line": 0,
+      "description": "2 docstring(s): KnowledgeGraph._get_conn, KnowledgeGraph._init_db",
+      "docstrings": {
+        "KnowledgeGraph._init_db": "Used by: KnowledgeGraph.__init__.",
+        "KnowledgeGraph._get_conn": "Used by: KnowledgeGraph.add_triples, KnowledgeGraph.expand_entities,\nKnowledgeGraph.find_entities, KnowledgeGraph.get_chunk_ids_for_entities\nand 4 more."
+      },
+      "before_sha256": "47cd1e240867009ce1589879285bc6af13d5d8d415d2d7fcac700339e486bf4c",
+      "after_sha256": "cdb2b92b185472dcc544d5db15bca87ab81db58f3a7df6ca5fe4ac2b54f72c68",
+      "diff": "--- a/Core/knowledge_graph.py\n+++ b/Core/knowledge_graph.py\n@@ -144,10 +144,15 @@\n         self._init_db()\n \n     def _init_db(self):\n+        \"\"\"Used by: KnowledgeGraph.__init__.\"\"\"\n         with sqlite3.connect(self.db_path) as conn:\n             conn.executescript(_SCHEMA_SQL)\n \n     def _get_conn(self) -> sqlite3.Connection:\n+        \"\"\"Used by: KnowledgeGraph.add_triples, KnowledgeGraph.expand_entities,\n+        KnowledgeGraph.find_entities, KnowledgeGraph.get_chunk_ids_for_entities\n+        and 4 more.\n+        \"\"\"\n         conn = sqlite3.connect(self.db_path, check_same_thread=False)\n         conn.row_factory = sqlite3.Row\n         return conn\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/metrics_tracker.py",
+      "line": 0,
+      "description": "2 docstring(s): IndexEvent, QueryEvent",
+      "docstrings": {
+        "QueryEvent": "Created by: MetricsTracker.record_query,\nenhanced_rag_service.EnhancedRAGService._record_metrics.",
+        "IndexEvent": "Created by: MetricsTracker.record_indexing."
+      },
+      "before_sha256": "bb0e00baf6d6b7c9d749807dd7a80682a5efd61ab779447605254eabd60ba059",
+      "after_sha256": "99bdf62ce3ac97995c6aff2ce1beb5a8a99d90736669b30c578028d61473ffb7",
+      "diff": "--- a/Core/metrics_tracker.py\n+++ b/Core/metrics_tracker.py\n@@ -28,6 +28,9 @@\n \n @dataclass\n class QueryEvent:\n+    \"\"\"Created by: MetricsTracker.record_query,\n+    enhanced_rag_service.EnhancedRAGService._record_metrics.\n+    \"\"\"\n     timestamp: float\n     query: str\n     latency_s: float\n@@ -38,6 +41,7 @@\n \n @dataclass\n class IndexEvent:\n+    \"\"\"Created by: MetricsTracker.record_indexing.\"\"\"\n     timestamp: float\n     chunks_added: int\n     duration_s: float\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/model_marketplace.py",
+      "line": 0,
+      "description": "16 docstring(s): ModelMarketplace.__new__, ModelMarketplace.download_model._report, _cache_path, _detect_available_ram_gb, _detect_available_ram_gb.MEMORYSTATUSEX, _detect_avx, _detect_cpu_brand, _detect_ram_gb, _detect_ram_gb.MEMORYSTATUSEX, _ensure_cache_dir, _hf_get, _read_cache, _write_cache, fmt_downloads, fmt_likes, fmt_size",
+      "docstrings": {
+        "_detect_cpu_brand": "Used by: detect_hardware.\n\nEffects: runs other processes.",
+        "_detect_ram_gb": "Used by: _detect_available_ram_gb, _detect_gpu, detect_hardware.\n\nEffects: runs other processes.",
+        "_detect_available_ram_gb": "Used by: detect_hardware.",
+        "_detect_avx": "Used by: detect_hardware.\n\nEffects: runs other processes.",
+        "_ensure_cache_dir": "Used by: _write_cache.\n\nEffects: writes files.",
+        "_cache_path": "Used by: _read_cache, _write_cache.",
+        "_read_cache": "Used by: get_trending_models, search_huggingface.",
+        "_write_cache": "Used by: get_trending_models, search_huggingface.\n\nEffects: writes files.",
+        "_hf_get": "Used by: get_trending_models, search_huggingface.\n\nEffects: uses the network.",
+        "fmt_downloads": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "fmt_likes": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "fmt_size": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ModelMarketplace.__new__": "Called dynamically: by name, through a table, or by a framework.",
+        "ModelMarketplace.download_model._report": "Passed by reference from: ModelMarketplace.download_model.",
+        "_detect_available_ram_gb.MEMORYSTATUSEX": "Created by: _detect_available_ram_gb.",
+        "_detect_ram_gb.MEMORYSTATUSEX": "Created by: _detect_ram_gb."
+      },
+      "before_sha256": "83f88930352a7b0464efbb6e62a0006eabadb7686c50171166840fd76ae90b60",
+      "after_sha256": "bceaae355ae062e5c32e175db0955387c269536399befa48923e882911de0b84",
+      "diff": "--- a/Core/model_marketplace.py\n+++ b/Core/model_marketplace.py\n@@ -138,6 +138,10 @@\n \n \n def _detect_cpu_brand() -> str:\n+    \"\"\"Used by: detect_hardware.\n+\n+    Effects: runs other processes.\n+    \"\"\"\n     system = platform.system()\n     try:\n         if system == \"Windows\":\n@@ -169,12 +173,17 @@\n \n \n def _detect_ram_gb() -> float:\n+    \"\"\"Used by: _detect_available_ram_gb, _detect_gpu, detect_hardware.\n+\n+    Effects: runs other processes.\n+    \"\"\"\n     system = platform.system()\n     try:\n         if system == \"Windows\":\n             import ctypes\n \n             class MEMORYSTATUSEX(ctypes.Structure):\n+                \"\"\"Created by: _detect_ram_gb.\"\"\"\n                 _fields_ = [\n                     (\"dwLength\", ctypes.c_ulong),\n                     (\"dwMemoryLoad\", ctypes.c_ulong),\n@@ -210,12 +219,14 @@\n \n \n def _detect_available_ram_gb() -> float:\n+    \"\"\"Used by: detect_hardware.\"\"\"\n     system = platform.system()\n     try:\n         if system == \"Windows\":\n             import ctypes\n \n             class MEMORYSTATUSEX(ctypes.Structure):\n+                \"\"\"Created by: _detect_available_ram_gb.\"\"\"\n                 _fields_ = [\n                     (\"dwLength\", ctypes.c_ulong),\n                     (\"dwMemoryLoad\", ctypes.c_ulong),\n@@ -318,6 +329,10 @@\n \n \n def _detect_avx() -> Tuple[bool, bool]:\n+    \"\"\"Used by: detect_hardware.\n+\n+    Effects: runs other processes.\n+    \"\"\"\n     system = platform.system()\n     avx2, avx512 = False, False\n     try:\n@@ -604,6 +619,10 @@\n \n \n def _ensure_cache_dir():\n+    \"\"\"Used by: _write_cache.\n+\n+    Effects: writes files.\n+    \"\"\"\n     try:\n         _CACHE_DIR.mkdir(parents=True, exist_ok=True)\n     except Exception as exc:\n@@ -611,11 +630,13 @@\n \n \n def _cache_path(key: str) -> Path:\n+    \"\"\"Used by: _read_cache, _write_cache.\"\"\"\n     safe = re.sub(r\"[^\\w\\-.]\", \"_\", key)\n     return _CACHE_DIR / f\"{safe}.json\"\n \n \n def _read_cache(key: str, ttl: int = _CACHE_TTL) -> Optional[Any]:\n+    \"\"\"Used by: get_trending_models, search_huggingface.\"\"\"\n     p = _cache_path(key)\n     if not p.exists():\n         return None\n@@ -629,6 +650,10 @@\n \n \n def _write_cache(key: str, payload: Any):\n+    \"\"\"Used by: get_trending_models, search_huggingface.\n+\n+    Effects: writes files.\n+    \"\"\"\n     _ensure_cache_dir()\n     try:\n         _cache_path(key).write_text(\n@@ -640,6 +665,10 @@\n \n \n def _hf_get(params: Dict[str, Any], timeout: int = 12) -> List[Dict]:\n+    \"\"\"Used by: get_trending_models, search_huggingface.\n+\n+    Effects: uses the network.\n+    \"\"\"\n     qs = \"&\".join(f\"{k}={v}\" for k, v in params.items())\n     url = f\"{_HF_API}?{qs}\"\n     req = urllib.request.Request(url, headers=_UA)\n@@ -805,6 +834,7 @@\n \n \n def fmt_downloads(n) -> str:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     if isinstance(n, str):\n         return n\n     if n >= 1_000_000:\n@@ -815,6 +845,7 @@\n \n \n def fmt_likes(n) -> str:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     if isinstance(n, str):\n         return n\n     if n >= 1_000:\n@@ -823,6 +854,7 @@\n \n \n def fmt_size(gb: float) -> str:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     if gb < 1:\n         return f\"{gb * 1024:.0f} MB\"\n     return f\"{gb:.1f} GB\"\n@@ -844,6 +876,7 @@\n     _lock = RLock()\n \n     def __new__(cls):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         with cls._lock:\n             if cls._instance is None:\n                 cls._instance = super().__new__(cls)\n@@ -1000,6 +1033,7 @@\n         try:\n \n             def _report(block_num, block_size, total_size):\n+                \"\"\"Passed by reference from: ModelMarketplace.download_model.\"\"\"\n                 if total_size > 0:\n                     pct = min(100.0, block_num * block_size * 100 / total_size)\n                     self._download_tasks[task_id][\"progress\"] = pct\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/parent_document_retrieval.py",
+      "line": 0,
+      "description": "1 docstring(s): ParentChunk.__post_init__",
+      "docstrings": {
+        "ParentChunk.__post_init__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "b349578a708b23ac8dba82e39ec2c5f6401dc949054776af2b667bb702e5283f",
+      "after_sha256": "d5cffd2cd445e6c89bc04080255c73a344bfbc5f34845bc2fe9ab872bf7837b7",
+      "diff": "--- a/Core/parent_document_retrieval.py\n+++ b/Core/parent_document_retrieval.py\n@@ -38,6 +38,7 @@\n     children: List[Dict[str, Any]] = field(default_factory=list)\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.chunk_id:\n             self.chunk_id = hashlib.sha256(\n                 self.text[:200].encode()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/prompt_focus.py",
+      "line": 0,
+      "description": "1 docstring(s): _register",
+      "docstrings": {
+        "_register": "Used by: Core.prompt_focus (at import)."
+      },
+      "before_sha256": "ade3243efef9cfaa0c885f6d24cce91705579832fb9ca7e7df1bd4313898d9a6",
+      "after_sha256": "af7ec9537ceb407bea068c04269e147417d6198fd3a1b62e62f214b859136716",
+      "diff": "--- a/Core/prompt_focus.py\n+++ b/Core/prompt_focus.py\n@@ -395,6 +395,7 @@\n \n \n def _register(tpl: PromptTemplate) -> PromptTemplate:\n+    \"\"\"Used by: Core.prompt_focus (at import).\"\"\"\n     _BUILTIN_TEMPLATES[tpl.name] = tpl\n     return tpl\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/rag_models.py",
+      "line": 0,
+      "description": "3 docstring(s): ChunkPayload.text_not_blank, RAGSearchResult.coerce_float, RAGSearchResult.text_not_blank",
+      "docstrings": {
+        "RAGSearchResult.text_not_blank": "Called dynamically: by name, through a table, or by a framework.\n\nRaises: ValueError.",
+        "RAGSearchResult.coerce_float": "Called dynamically: by name, through a table, or by a framework.",
+        "ChunkPayload.text_not_blank": "Called dynamically: by name, through a table, or by a framework.\n\nRaises: ValueError."
+      },
+      "before_sha256": "4e3582d54ad1d39fca5bee6ab558399b398ce01581851ec4d1953b557deb11f8",
+      "after_sha256": "71cf14108344aca2c3142de91af74945f2fd28cc0161bc60a56f3532f3c3d291",
+      "diff": "--- a/Core/rag_models.py\n+++ b/Core/rag_models.py\n@@ -33,6 +33,10 @@\n     @field_validator(\"text\")\n     @classmethod\n     def text_not_blank(cls, v: str) -> str:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Raises: ValueError.\n+        \"\"\"\n         if not v.strip():\n             raise ValueError(\"Chunk text must not be blank\")\n         return v.strip()\n@@ -56,6 +60,10 @@\n     @field_validator(\"text\")\n     @classmethod\n     def text_not_blank(cls, v: str) -> str:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Raises: ValueError.\n+        \"\"\"\n         if not v.strip():\n             raise ValueError(\"SearchResult text must not be blank\")\n         return v.strip()\n@@ -63,6 +71,7 @@\n     @field_validator(\"score\", \"rerank_score\", \"fusion_score\", mode=\"before\")\n     @classmethod\n     def coerce_float(cls, v: Any) -> Optional[float]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if v is None:\n             return None\n         try:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/reranker_advanced.py",
+      "line": 0,
+      "description": "1 docstring(s): AdvancedReranker.rerank",
+      "docstrings": {
+        "AdvancedReranker.rerank": "Used by: enhanced_rag_service.EnhancedRAGService._execute_pipeline,\nrag_pipeline.LocalRAG.rerank."
+      },
+      "before_sha256": "4f153d9da41a3da1aa09f1373e4665974adc4b5cc49f3c11d39d5d17894a49a2",
+      "after_sha256": "7a571a0d0873d724d9e831aafb905b14ed0b42288150058ce8bef939043dcb3c",
+      "diff": "--- a/Core/reranker_advanced.py\n+++ b/Core/reranker_advanced.py\n@@ -42,6 +42,9 @@\n         top_k: int = 10,\n         weights: Optional[Dict[str, float]] = None,\n     ) -> List[Dict[str, Any]]:\n+        \"\"\"Used by: enhanced_rag_service.EnhancedRAGService._execute_pipeline,\n+        rag_pipeline.LocalRAG.rerank.\n+        \"\"\"\n         if not weights:\n             return super().rerank(query, chunks, top_k=top_k)\n         orig = (self.W_SEMANTIC, self.W_POSITION, self.W_DENSITY, self.W_ANSWER_TYPE, self.W_SOURCE)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/services/document_service.py",
+      "line": 0,
+      "description": "2 docstring(s): DocumentService._load_all_metadata, DocumentService._save_metadata",
+      "docstrings": {
+        "DocumentService._save_metadata": "Used by: DocumentService.index_text.\n\nEffects: writes files.",
+        "DocumentService._load_all_metadata": "Used by: DocumentService._save_metadata,\nDocumentService.list_indexed_documents."
+      },
+      "before_sha256": "96dfc6d3326de116a640392839674ad52bf3645291a0052de33108a06fcef4b8",
+      "after_sha256": "aed5cb317e11b7a02269d65e4d3d56d31b5c7f21988cca2e01d78235df890819",
+      "diff": "--- a/Core/services/document_service.py\n+++ b/Core/services/document_service.py\n@@ -200,11 +200,18 @@\n                 )\n \n     def _save_metadata(self, doc_id: str, meta: Dict[str, Any]) -> None:\n+        \"\"\"Used by: DocumentService.index_text.\n+\n+        Effects: writes files.\n+        \"\"\"\n         all_meta = self._load_all_metadata()\n         all_meta[doc_id] = meta\n         self.metadata_file.write_text(json.dumps(all_meta, indent=2), encoding=\"utf-8\")\n \n     def _load_all_metadata(self) -> Dict[str, Any]:\n+        \"\"\"Used by: DocumentService._save_metadata,\n+        DocumentService.list_indexed_documents.\n+        \"\"\"\n         if self.metadata_file.exists():\n             try:\n                 return json.loads(self.metadata_file.read_text(encoding=\"utf-8\"))\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/services/enhanced_rag_service.py",
+      "line": 0,
+      "description": "15 docstring(s): EnhancedRAGService._init_compressor, EnhancedRAGService._init_confidence_scorer, EnhancedRAGService._init_conflict_detector, EnhancedRAGService._init_crag, EnhancedRAGService._init_deduplicator, EnhancedRAGService._init_flare, EnhancedRAGService._init_follow_up_generator, EnhancedRAGService._init_graph_rag, EnhancedRAGService._init_hallucination_detector, EnhancedRAGService._init_hyde, EnhancedRAGService._init_metrics_tracker, EnhancedRAGService._init_parent_retriever, EnhancedRAGService._init_query_rewriter, EnhancedRAGService._init_reranker, EnhancedRAGService._init_router",
+      "docstrings": {
+        "EnhancedRAGService._init_router": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_hyde": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_crag": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_flare": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_compressor": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_parent_retriever": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_graph_rag": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_reranker": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_deduplicator": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_conflict_detector": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_hallucination_detector": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_confidence_scorer": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_follow_up_generator": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_metrics_tracker": "Used by: EnhancedRAGService.initialize.",
+        "EnhancedRAGService._init_query_rewriter": "Used by: EnhancedRAGService.initialize."
+      },
+      "before_sha256": "89bebb674c67b3903a9ce86fad084d23a28ab14730566f95cb94ea87c3290433",
+      "after_sha256": "50db68064d065f01124442f90a7150a4f3fd67d713aecec7089b82506ce76630",
+      "diff": "--- a/Core/services/enhanced_rag_service.py\n+++ b/Core/services/enhanced_rag_service.py\n@@ -443,6 +443,7 @@\n     # ─── Component Initialization ──────────────────────────\n \n     def _init_router(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.query_router import QueryRouter\n             self._router = QueryRouter(llm_fn=self._llm_fn)\n@@ -450,6 +451,7 @@\n             logger.debug(f\"[EnhancedRAG] QueryRouter init failed: {e}\")\n \n     def _init_hyde(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.hyde_retrieval import HyDERetriever\n             self._hyde = HyDERetriever(\n@@ -461,6 +463,7 @@\n             logger.debug(f\"[EnhancedRAG] HyDE init failed: {e}\")\n \n     def _init_crag(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.corrective_rag import CorrectiveRAG\n             self._crag = CorrectiveRAG(\n@@ -473,6 +476,7 @@\n             logger.debug(f\"[EnhancedRAG] CRAG init failed: {e}\")\n \n     def _init_flare(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.flare_retrieval import FLARERetriever\n             self._flare = FLARERetriever(\n@@ -483,6 +487,7 @@\n             logger.debug(f\"[EnhancedRAG] FLARE init failed: {e}\")\n \n     def _init_compressor(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.contextual_compressor import ContextualCompressor\n             self._compressor = ContextualCompressor(max_tokens=2000)\n@@ -490,6 +495,7 @@\n             logger.debug(f\"[EnhancedRAG] Compressor init failed: {e}\")\n \n     def _init_parent_retriever(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.parent_document_retrieval import ParentDocumentRetriever\n             self._parent_retriever = ParentDocumentRetriever()\n@@ -497,6 +503,7 @@\n             logger.debug(f\"[EnhancedRAG] ParentDoc init failed: {e}\")\n \n     def _init_graph_rag(self, knowledge_graph: Any = None):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         if knowledge_graph:\n             try:\n                 from Core.graph_rag import GraphRAG\n@@ -508,6 +515,7 @@\n                 logger.debug(f\"[EnhancedRAG] GraphRAG init failed: {e}\")\n \n     def _init_reranker(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.reranker_advanced import AdvancedReranker\n             self._reranker = AdvancedReranker()\n@@ -515,6 +523,7 @@\n             logger.debug(f\"[EnhancedRAG] Reranker init failed: {e}\")\n \n     def _init_deduplicator(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.smart_deduplicator import SmartDeduplicator\n             self._deduplicator = SmartDeduplicator()\n@@ -522,6 +531,7 @@\n             logger.debug(f\"[EnhancedRAG] Deduplicator init failed: {e}\")\n \n     def _init_conflict_detector(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.conflict_detector import ConflictDetector\n             self._conflict_detector = ConflictDetector()\n@@ -529,6 +539,7 @@\n             logger.debug(f\"[EnhancedRAG] ConflictDetector init failed: {e}\")\n \n     def _init_hallucination_detector(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.hallucination_detector_v2 import AdvancedHallucinationDetector\n             self._hallucination_detector = AdvancedHallucinationDetector()\n@@ -536,6 +547,7 @@\n             logger.debug(f\"[EnhancedRAG] HallucinationDetector init failed: {e}\")\n \n     def _init_confidence_scorer(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.confidence_scorer import AnswerQualityAssessor\n             self._confidence_scorer = AnswerQualityAssessor()\n@@ -543,6 +555,7 @@\n             logger.debug(f\"[EnhancedRAG] ConfidenceScorer init failed: {e}\")\n \n     def _init_follow_up_generator(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.follow_up_generator import FollowUpGenerator\n             self._follow_up_generator = FollowUpGenerator(llm_fn=self._llm_fn)\n@@ -550,6 +563,7 @@\n             logger.debug(f\"[EnhancedRAG] FollowUpGenerator init failed: {e}\")\n \n     def _init_metrics_tracker(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.metrics_tracker import MetricsTracker\n             self._metrics_tracker = MetricsTracker()\n@@ -557,6 +571,7 @@\n             logger.debug(f\"[EnhancedRAG] MetricsTracker init failed: {e}\")\n \n     def _init_query_rewriter(self):\n+        \"\"\"Used by: EnhancedRAGService.initialize.\"\"\"\n         try:\n             from Core.query_rewriter import QueryRewriter\n             self._query_rewriter = QueryRewriter(llm_fn=self._llm_fn)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/services/llm_service.py",
+      "line": 0,
+      "description": "1 docstring(s): LLMService._validate_request",
+      "docstrings": {
+        "LLMService._validate_request": "Used by: LLMService.call_llm, LLMService.stream_llm.\n\nRaises: ValidationError."
+      },
+      "before_sha256": "0624730a3c7557b60d3565708e53ffce9b1ba8b28b4591840f075c6ddb9a48c9",
+      "after_sha256": "43bd6bad2c2d78d4b227868cf1c9a60658b2eb7cb732c1a49c594adcf0a47e22",
+      "diff": "--- a/Core/services/llm_service.py\n+++ b/Core/services/llm_service.py\n@@ -164,6 +164,10 @@\n         messages: List[Dict[str, str]],\n         api_key: Optional[str],\n     ) -> None:\n+        \"\"\"Used by: LLMService.call_llm, LLMService.stream_llm.\n+\n+        Raises: ValidationError.\n+        \"\"\"\n         if not provider or not provider.strip():\n             raise ValidationError(\"Provider cannot be empty\", field=\"provider\")\n         if not model or not model.strip():\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/services/rag_service.py",
+      "line": 0,
+      "description": "3 docstring(s): RAGService._generate_response, RAGService._stream_response, RAGService._validate_query",
+      "docstrings": {
+        "RAGService._generate_response": "Used by: RAGService.full_rag_pipeline.\n\nRaises: RAGError.",
+        "RAGService._stream_response": "Used by: RAGService.stream_rag_pipeline.\n\nRaises: RAGError.",
+        "RAGService._validate_query": "Used by: RAGService.full_rag_pipeline, RAGService.retrieve_documents,\nRAGService.stream_rag_pipeline.\n\nRaises: ValidationError."
+      },
+      "before_sha256": "7ef3ed25eabbd21053e26c1f24495828555ad4e57886de38b36f39dd846fe978",
+      "after_sha256": "6ac0df98a833f0974a57c18bbda793514b37fc4ea57f731c4191c7440d4f128f",
+      "diff": "--- a/Core/services/rag_service.py\n+++ b/Core/services/rag_service.py\n@@ -187,6 +187,10 @@\n         max_tokens: int,\n         **kwargs: Any,\n     ) -> str:\n+        \"\"\"Used by: RAGService.full_rag_pipeline.\n+\n+        Raises: RAGError.\n+        \"\"\"\n         if self.llm_service is None:\n             from Core.services.llm_service import LLMService\n \n@@ -216,6 +220,10 @@\n         max_tokens: int,\n         **kwargs: Any,\n     ) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: RAGService.stream_rag_pipeline.\n+\n+        Raises: RAGError.\n+        \"\"\"\n         if self.llm_service is None:\n             from Core.services.llm_service import LLMService\n \n@@ -238,6 +246,11 @@\n \n     @staticmethod\n     def _validate_query(query: str) -> None:\n+        \"\"\"Used by: RAGService.full_rag_pipeline, RAGService.retrieve_documents,\n+        RAGService.stream_rag_pipeline.\n+\n+        Raises: ValidationError.\n+        \"\"\"\n         if not query or not query.strip():\n             raise ValidationError(\"Query cannot be empty\", field=\"query\")\n         if len(query) > 100_000:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/services/session_service.py",
+      "line": 0,
+      "description": "2 docstring(s): SessionService._get_or_load, SessionService._save_session",
+      "docstrings": {
+        "SessionService._get_or_load": "Used by: SessionService.add_message, SessionService.clear_session,\nSessionService.get_history.\n\nRaises: ValidationError.",
+        "SessionService._save_session": "Used by: SessionService.add_message, SessionService.clear_session,\nSessionService.create_session.\n\nEffects: writes files."
+      },
+      "before_sha256": "cbf618659e02c7673e9176f4c2bfda7cd6a9de4080be0eddcc107f5e714b9a18",
+      "after_sha256": "d20ffd4c0c13a5c757ebf9b8bd46b6a44ae9a36dd29ff90abf0d94baf98a6df1",
+      "diff": "--- a/Core/services/session_service.py\n+++ b/Core/services/session_service.py\n@@ -125,6 +125,11 @@\n     # ─── Private helpers ─────────────────────────────────\n \n     def _get_or_load(self, session_id: str) -> Dict[str, Any]:\n+        \"\"\"Used by: SessionService.add_message, SessionService.clear_session,\n+        SessionService.get_history.\n+\n+        Raises: ValidationError.\n+        \"\"\"\n         if session_id in self._active_sessions:\n             return self._active_sessions[session_id]\n         path = self.storage_dir / f\"{session_id}.json\"\n@@ -138,5 +143,10 @@\n         raise ValidationError(f\"Session not found: {session_id}\", field=\"session_id\")\n \n     def _save_session(self, session: Dict[str, Any]) -> None:\n+        \"\"\"Used by: SessionService.add_message, SessionService.clear_session,\n+        SessionService.create_session.\n+\n+        Effects: writes files.\n+        \"\"\"\n         path = self.storage_dir / f\"{session['id']}.json\"\n         path.write_text(json.dumps(session, indent=2), encoding=\"utf-8\")\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Core/tools/web_search.py",
+      "line": 0,
+      "description": "3 docstring(s): _search_bing.BingParser.handle_data, _search_bing.BingParser.handle_endtag, _search_bing.BingParser.handle_starttag",
+      "docstrings": {
+        "_search_bing.BingParser.handle_starttag": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "_search_bing.BingParser.handle_data": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "_search_bing.BingParser.handle_endtag": "Nothing in this repository refers to it: an entry point, public API, or unused."
+      },
+      "before_sha256": "5617e1dcde22cec5137e7387461ce7d4b8485d7065504cda0672dd994404d9c0",
+      "after_sha256": "b16aa0d4e655ab3edb606430b20d368ed20466ee2b2a67122f4b9fa5bc07b4ba",
+      "diff": "--- a/Core/tools/web_search.py\n+++ b/Core/tools/web_search.py\n@@ -137,6 +137,7 @@\n                 self._in_title = False\n \n             def handle_starttag(self, tag, attrs):\n+                \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n                 if tag == \"h2\":\n                     self._in_title = True\n                 if tag == \"a\" and self._in_title:\n@@ -146,10 +147,12 @@\n                         self._current_url = href\n \n             def handle_data(self, data):\n+                \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n                 if self._in_title and data.strip():\n                     self._current_title += data\n \n             def handle_endtag(self, tag):\n+                \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n                 if tag == \"h2\" and self._in_title:\n                     if self._current_url and self._current_title.strip():\n                         self.results.append(\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Rustified/analysis/analyze_for_rustification.py",
+      "line": 0,
+      "description": "3 docstring(s): CodeAnalyzer, CodeAnalyzer.should_skip, main",
+      "docstrings": {
+        "CodeAnalyzer": "Created by: main.",
+        "main": "Used by: Rustified.analysis.analyze_for_rustification (at import).",
+        "CodeAnalyzer.should_skip": "Used by: CodeAnalyzer.analyze_directory."
+      },
+      "before_sha256": "ebc3bcfb5f853fa7e5db446c6a4516602ff6ed66a68ad2a248035e5e19f7c250",
+      "after_sha256": "56331d30ea7c47b22da969a4c46dccce797ceb742db2e4a982886f692591b56b",
+      "diff": "--- a/Rustified/analysis/analyze_for_rustification.py\n+++ b/Rustified/analysis/analyze_for_rustification.py\n@@ -12,6 +12,7 @@\n \n \n class CodeAnalyzer:\n+    \"\"\"Created by: main.\"\"\"\n     def __init__(self, root_dir: str):\n         self.root = Path(root_dir)\n         self.metrics = {\n@@ -43,6 +44,7 @@\n         return path.suffix == \".py\" and path.name != \"__init__.py\"\n \n     def should_skip(self, path: Path) -> bool:\n+        \"\"\"Used by: CodeAnalyzer.analyze_directory.\"\"\"\n         for exclude in self.exclude_dirs:\n             if exclude in path.parts:\n                 return True\n@@ -260,6 +262,7 @@\n \n \n def main():\n+    \"\"\"Used by: Rustified.analysis.analyze_for_rustification (at import).\"\"\"\n     rag_rat_dir = Path(__file__).parent.parent.parent\n     analyzer = CodeAnalyzer(str(rag_rat_dir))\n     analyzer.analyze_directory()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Rustified/benchmarks/python_baseline_actual.py",
+      "line": 0,
+      "description": "2 docstring(s): RAGRATAdaptedBenchmarks.benchmark_config.config_ops, main",
+      "docstrings": {
+        "main": "Used by: Rustified.benchmarks.python_baseline_actual (at import).",
+        "RAGRATAdaptedBenchmarks.benchmark_config.config_ops": "Passed by reference from: RAGRATAdaptedBenchmarks.benchmark_config."
+      },
+      "before_sha256": "263a45ff84b4ab1e4b1d26a958a1283044252018fab11564038b1c4ff5c62240",
+      "after_sha256": "b905c988ba6f077e632d8b91293ab4e5e342f80ed32115ee41ada4d77224da01",
+      "diff": "--- a/Rustified/benchmarks/python_baseline_actual.py\n+++ b/Rustified/benchmarks/python_baseline_actual.py\n@@ -200,6 +200,7 @@\n             print(\"📊 Test 1: Config Retrieval & Validation\")\n \n             def config_ops():\n+                \"\"\"Passed by reference from: RAGRATAdaptedBenchmarks.benchmark_config.\"\"\"\n                 cfg = get_inference_config()\n                 validate_config(cfg)\n                 return cfg\n@@ -314,6 +315,7 @@\n \n \n def main():\n+    \"\"\"Used by: Rustified.benchmarks.python_baseline_actual (at import).\"\"\"\n     print(\"\\n🚀 Starting Phase 2: Python Baseline Establishment\\n\")\n \n     benchmarks = RAGRATAdaptedBenchmarks()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "Rustified/benchmarks/run_python_baselines.py",
+      "line": 0,
+      "description": "3 docstring(s): RAGRATBaselineBenchmarks.benchmark_config_parsing.config_ops, RAGRATBaselineBenchmarks.benchmark_rag_integration.load_docs, main",
+      "docstrings": {
+        "main": "Used by: Rustified.benchmarks.run_python_baselines (at import).",
+        "RAGRATBaselineBenchmarks.benchmark_config_parsing.config_ops": "Passed by reference from:\nRAGRATBaselineBenchmarks.benchmark_config_parsing.",
+        "RAGRATBaselineBenchmarks.benchmark_rag_integration.load_docs": "Passed by reference from:\nRAGRATBaselineBenchmarks.benchmark_rag_integration."
+      },
+      "before_sha256": "90231d68bafbd511968fe55e64d2b4ff9ebb82656758641c3eee9ab62f2de297",
+      "after_sha256": "e067122463db75c8fcd97e4fc3c4f07301ab96640401a6e6e5f2f5c1cf175b2a",
+      "diff": "--- a/Rustified/benchmarks/run_python_baselines.py\n+++ b/Rustified/benchmarks/run_python_baselines.py\n@@ -251,6 +251,9 @@\n             }\n \n             def load_docs():\n+                \"\"\"Passed by reference from:\n+                RAGRATBaselineBenchmarks.benchmark_rag_integration.\n+                \"\"\"\n                 for doc_id, content in test_docs.items():\n                     rag_int.add_document(doc_id, content)\n \n@@ -307,6 +310,9 @@\n             print(\"📊 Test 1: Config Initialization & Access\")\n \n             def config_ops():\n+                \"\"\"Passed by reference from:\n+                RAGRATBaselineBenchmarks.benchmark_config_parsing.\n+                \"\"\"\n                 cfg = ConfigManager()\n                 _ = cfg.get(\"max_tokens\", 512)\n                 _ = cfg.get(\"temperature\", 0.7)\n@@ -403,6 +409,7 @@\n \n \n def main():\n+    \"\"\"Used by: Rustified.benchmarks.run_python_baselines (at import).\"\"\"\n     benchmarks = RAGRATBaselineBenchmarks()\n     benchmarks.run_all_benchmarks()\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "adapters/mlx_adapter.py",
+      "line": 0,
+      "description": "9 docstring(s): MLXAdapter._load_model, MLXAdapter._resolve_model_path, MLXAdapter.close, MLXAdapter.query._produce, MLXAdapter.query._vlm_generate, MLXAdapter.validate, _ensure_mlx, _ensure_mlx_vlm, discover_mlx_models.sort_key",
+      "docstrings": {
+        "_ensure_mlx": "Used by: MLXAdapter._load_model.\n\nRaises: RuntimeError.",
+        "_ensure_mlx_vlm": "Used by: MLXAdapter._load_model.\n\nRaises: RuntimeError.",
+        "MLXAdapter._resolve_model_path": "Used by: MLXAdapter.__init__.",
+        "MLXAdapter._load_model": "Used by: MLXAdapter.query, MLXAdapter.validate.\n\nRaises: RuntimeError.",
+        "MLXAdapter.validate": "Used by: llm_backend.LLMBackend.stream_llm,\nllm_backend.LLMBackend.validate_provider.",
+        "MLXAdapter.close": "Used by: llm_backend.LLMBackend.stream_llm,\nllm_backend.LLMBackend.validate_provider.",
+        "MLXAdapter.query._produce": "Passed by reference from: MLXAdapter.query.",
+        "MLXAdapter.query._vlm_generate": "Passed by reference from: MLXAdapter.query.",
+        "discover_mlx_models.sort_key": "Passed by reference from: discover_mlx_models."
+      },
+      "before_sha256": "1a3fc0847b702c709c54a234e1d2a48ee34c4f26075417a5bedf3c6a6c260e0d",
+      "after_sha256": "39ea2f840585b68957e37ecbab5c8ff44cfe8daa63fd717d2f7a0c6c826b7f7c",
+      "diff": "--- a/adapters/mlx_adapter.py\n+++ b/adapters/mlx_adapter.py\n@@ -33,6 +33,10 @@\n \n \n def _ensure_mlx():\n+    \"\"\"Used by: MLXAdapter._load_model.\n+\n+    Raises: RuntimeError.\n+    \"\"\"\n     global _mlx_load, _mlx_stream_generate\n     if _mlx_load is not None:\n         return\n@@ -51,6 +55,10 @@\n \n \n def _ensure_mlx_vlm():\n+    \"\"\"Used by: MLXAdapter._load_model.\n+\n+    Raises: RuntimeError.\n+    \"\"\"\n     global _mlx_vlm_load, _mlx_vlm_generate, _mlx_vlm_apply_chat_template, _mlx_vlm_load_config\n     if _mlx_vlm_load is not None:\n         return\n@@ -172,6 +180,7 @@\n \n     # Prefer known text-only first, then others (e.g. Qwen3.5-0.8B-MLX-4bit)\n     def sort_key(item: Dict[str, Any]) -> tuple:\n+        \"\"\"Passed by reference from: discover_mlx_models.\"\"\"\n         name_lower = item[\"name\"].lower()\n         return (0 if name_lower in _KNOWN_TEXT_ONLY_MLX else 1, item[\"name\"])\n \n@@ -208,6 +217,7 @@\n         self._resolve_model_path()\n \n     def _resolve_model_path(self) -> None:\n+        \"\"\"Used by: MLXAdapter.__init__.\"\"\"\n         if not self.model_name:\n             # Auto-select first discovered model\n             if self._available_models:\n@@ -233,6 +243,10 @@\n         logger.warning(f\"[MLX] Model not found: {self.model_name}\")\n \n     def _load_model(self) -> None:\n+        \"\"\"Used by: MLXAdapter.query, MLXAdapter.validate.\n+\n+        Raises: RuntimeError.\n+        \"\"\"\n         if self._model is not None and (self._tokenizer is not None or (self._is_vlm and self._processor is not None)):\n             return\n         if not self._model_path:\n@@ -313,6 +327,7 @@\n         if self._is_vlm:\n             # VLM path: text-only chat via mlx-vlm (num_images=0)\n             def _vlm_generate():\n+                \"\"\"Passed by reference from: MLXAdapter.query.\"\"\"\n                 try:\n                     formatted = _mlx_vlm_apply_chat_template(self._processor, self._vlm_config, prompt, num_images=0)\n                     result = _mlx_vlm_generate(\n@@ -338,6 +353,7 @@\n         sentinel = object()\n \n         def _produce():\n+            \"\"\"Passed by reference from: MLXAdapter.query.\"\"\"\n             try:\n                 # Only pass params that mlx_lm stream_generate forwards (temp/top_p can cause \"unexpected keyword argument 'temp'\" in generate_step)\n                 for part in _mlx_stream_generate(\n@@ -398,6 +414,9 @@\n             yield chunk\n \n     async def validate(self) -> bool:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm,\n+        llm_backend.LLMBackend.validate_provider.\n+        \"\"\"\n         try:\n             self._load_model()\n             if self._is_vlm:\n@@ -407,6 +426,9 @@\n             return False\n \n     async def close(self) -> None:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm,\n+        llm_backend.LLMBackend.validate_provider.\n+        \"\"\"\n         self._model = None\n         self._tokenizer = None\n         self._processor = None\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "app.py",
+      "line": 0,
+      "description": "5 docstring(s): _build_dashboard, _build_gateways, _build_sources_panel, _build_voice, main",
+      "docstrings": {
+        "_build_sources_panel": "Passed by reference from: app (at import).",
+        "_build_dashboard": "Used by: app (at import).",
+        "_build_voice": "Used by: app (at import).",
+        "_build_gateways": "Used by: app (at import).",
+        "main": "Passed by reference from: app (at import)."
+      },
+      "before_sha256": "5c85c04b7b5c303ee1c79461bfe16b68b5da9a422fab821e71df3d19f441e781",
+      "after_sha256": "2b50262f60e23ad51a03da836679cbda41807c32aa4bbeb2d599096a71b55c6f",
+      "diff": "--- a/app.py\n+++ b/app.py\n@@ -81,6 +81,7 @@\n # =============================================================================\n \n def _build_sources_panel(page):\n+    \"\"\"Passed by reference from: app (at import).\"\"\"\n     from ui_flet.source_config import build_config_panel\n     return build_config_panel(page, state, lambda: _rebuild(page))\n \n@@ -101,16 +102,19 @@\n \n \n def _build_dashboard(page):\n+    \"\"\"Used by: app (at import).\"\"\"\n     from ui_flet.dashboard_panel import build_quality_dashboard\n     return build_quality_dashboard(page, state)\n \n \n def _build_voice(page):\n+    \"\"\"Used by: app (at import).\"\"\"\n     from ui_flet.voice_panel import build_voice_lab_panel\n     return build_voice_lab_panel(page, state)\n \n \n def _build_gateways(page):\n+    \"\"\"Used by: app (at import).\"\"\"\n     from ui_flet.gateways_panel import build_gateways_panel\n     return build_gateways_panel(page, state, backend)\n \n@@ -171,6 +175,7 @@\n \n \n def main(page: ft.Page):\n+    \"\"\"Passed by reference from: app (at import).\"\"\"\n     page.title = \"ZEN_RAG Pro\"\n     page.window.width = 1200\n     page.window.height = 800\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "async_backend.py",
+      "line": 0,
+      "description": "2 docstring(s): AsyncZenAIBackend.__aenter__, AsyncZenAIBackend.__aexit__",
+      "docstrings": {
+        "AsyncZenAIBackend.__aenter__": "Only tests use it (6): nothing in the application calls it.\n\nRaises: ImportError.\nEffects: uses the network.",
+        "AsyncZenAIBackend.__aexit__": "Only tests use it (6): nothing in the application calls it."
+      },
+      "before_sha256": "d2281b56f1602b522a679bd1dcdd963556b10667c7431a1af6ea2aa958f38aff",
+      "after_sha256": "76bf62acfdca7b152018d89fbcd06c411af7663bb3af7f32abc9f365e746109d",
+      "diff": "--- a/async_backend.py\n+++ b/async_backend.py\n@@ -64,12 +64,18 @@\n     # --- Context manager for connection pooling ---\n \n     async def __aenter__(self):\n+        \"\"\"Only tests use it (6): nothing in the application calls it.\n+\n+        Raises: ImportError.\n+        Effects: uses the network.\n+        \"\"\"\n         if httpx is None:\n             raise ImportError(\"httpx is required for AsyncZenAIBackend (pip install httpx)\")\n         self.client = httpx.AsyncClient(timeout=60.0)\n         return self\n \n     async def __aexit__(self, *exc):\n+        \"\"\"Only tests use it (6): nothing in the application calls it.\"\"\"\n         if self.client:\n             await self.client.aclose()\n             self.client = None\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "backend_impl.py",
+      "line": 0,
+      "description": "32 docstring(s): ConcreteBackend._get_async_backend, ConcreteBackend._get_conversation_memory, ConcreteBackend._get_enhanced_rag.generate_fn, ConcreteBackend._get_enhanced_rag.llm_fn, ConcreteBackend._get_enhanced_rag.retrieve_fn, ConcreteBackend._get_extractor, ConcreteBackend._get_rag_system, ConcreteBackend.benchmark, ConcreteBackend.build_context, ConcreteBackend.build_index, ConcreteBackend.cache_stats, ConcreteBackend.chat, ConcreteBackend.chat_stream, ConcreteBackend.check_updates, ConcreteBackend.council_chat, ConcreteBackend.download_model, ConcreteBackend.eval_stats, ConcreteBackend.extract_text, ConcreteBackend.health, ConcreteBackend.list_models, ConcreteBackend.load_model, ConcreteBackend.rag_cleanup, ConcreteBackend.rag_dedup, ConcreteBackend.rag_search, ConcreteBackend.rag_stats, ConcreteBackend.save_message, ConcreteBackend.scan_email, ConcreteBackend.scan_folder, ConcreteBackend.scan_web, ConcreteBackend.speak, ConcreteBackend.start_gateways, ConcreteBackend.voice_devices",
+      "docstrings": {
+        "ConcreteBackend._get_rag_system": "Used by: ConcreteBackend._get_enhanced_rag, ConcreteBackend.build_index,\nConcreteBackend.chat, ConcreteBackend.health and 7 more.\n\nEffects: writes files.",
+        "ConcreteBackend._get_conversation_memory": "Used by: ConcreteBackend.build_context, ConcreteBackend.chat,\nConcreteBackend.save_message.\n\nEffects: writes files.",
+        "ConcreteBackend._get_extractor": "Used by: ConcreteBackend.extract_text, ConcreteBackend.scan_folder.",
+        "ConcreteBackend._get_async_backend": "Used by: ConcreteBackend.chat, ConcreteBackend.chat_stream.",
+        "ConcreteBackend.chat": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.chat_stream": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.council_chat": "Called dynamically: by name, through a table, or by a framework.\n\nEffects: uses the network.",
+        "ConcreteBackend.scan_web": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.scan_folder": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.scan_email": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.build_index": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.rag_search": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.rag_stats": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.rag_cleanup": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.rag_dedup": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.list_models": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.load_model": "Nothing in this repository refers to it: an entry point, public API, or unused.\n\nEffects: uses the network.",
+        "ConcreteBackend.download_model": "Called dynamically: by name, through a table, or by a framework.\n\nEffects: uses the network.",
+        "ConcreteBackend.speak": "Nothing in this repository refers to it: an entry point, public API, or unused.\n\nEffects: uses the network.",
+        "ConcreteBackend.voice_devices": "Nothing in this repository refers to it: an entry point, public API, or unused.\n\nEffects: uses the network.",
+        "ConcreteBackend.health": "Called dynamically: by name, through a table, or by a framework.\n\nEffects: uses the network.",
+        "ConcreteBackend.benchmark": "Nothing in this repository refers to it: an entry point, public API, or unused.\n\nEffects: uses the network.",
+        "ConcreteBackend.save_message": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.build_context": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ConcreteBackend.cache_stats": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.eval_stats": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.start_gateways": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.check_updates": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend.extract_text": "Called dynamically: by name, through a table, or by a framework.",
+        "ConcreteBackend._get_enhanced_rag.retrieve_fn": "Passed by reference from: ConcreteBackend._get_enhanced_rag.",
+        "ConcreteBackend._get_enhanced_rag.generate_fn": "Passed by reference from: ConcreteBackend._get_enhanced_rag.\n\nEffects: uses the network.",
+        "ConcreteBackend._get_enhanced_rag.llm_fn": "Passed by reference from: ConcreteBackend._get_enhanced_rag.\n\nEffects: uses the network."
+      },
+      "before_sha256": "e6213953492ba910004bb3182ddd0381dacccc453ca7ffd78456063e7005cd46",
+      "after_sha256": "c82c18e916e6001ac784c902d67eb760cca812434a94cbd0d141fa668e853681",
+      "diff": "--- a/backend_impl.py\n+++ b/backend_impl.py\n@@ -52,6 +52,11 @@\n     # ── Lazy initialisers ─────────────────────────────────────────────────\n \n     def _get_rag_system(self):\n+        \"\"\"Used by: ConcreteBackend._get_enhanced_rag, ConcreteBackend.build_index,\n+        ConcreteBackend.chat, ConcreteBackend.health and 7 more.\n+\n+        Effects: writes files.\n+        \"\"\"\n         if self._rag_system is None:\n             try:\n                 from zena_mode import LocalRAG\n@@ -65,6 +70,11 @@\n         return self._rag_system\n \n     def _get_conversation_memory(self):\n+        \"\"\"Used by: ConcreteBackend.build_context, ConcreteBackend.chat,\n+        ConcreteBackend.save_message.\n+\n+        Effects: writes files.\n+        \"\"\"\n         if self._conversation_memory is None:\n             try:\n                 from zena_mode import ConversationMemory\n@@ -80,6 +90,7 @@\n         return self._conversation_memory\n \n     def _get_extractor(self):\n+        \"\"\"Used by: ConcreteBackend.extract_text, ConcreteBackend.scan_folder.\"\"\"\n         if self._universal_extractor is None:\n             try:\n                 from zena_mode.universal_extractor import UniversalExtractor\n@@ -121,11 +132,16 @@\n                     return {}\n \n             def retrieve_fn(query, top_k=5):\n+                \"\"\"Passed by reference from: ConcreteBackend._get_enhanced_rag.\"\"\"\n                 if hasattr(rag, \"hybrid_search\"):\n                     return rag.hybrid_search(query, k=top_k, alpha=0.5)\n                 return rag.search(query, k=top_k)\n \n             def generate_fn(query, chunks):\n+                \"\"\"Passed by reference from: ConcreteBackend._get_enhanced_rag.\n+\n+                Effects: uses the network.\n+                \"\"\"\n                 import requests\n \n                 context = \"\\n\\n\".join(\n@@ -152,6 +168,10 @@\n                 return resp.json()[\"choices\"][0][\"message\"][\"content\"]\n \n             def llm_fn(prompt):\n+                \"\"\"Passed by reference from: ConcreteBackend._get_enhanced_rag.\n+\n+                Effects: uses the network.\n+                \"\"\"\n                 import requests\n \n                 resp = requests.post(\n@@ -195,6 +215,7 @@\n         return self._enhanced_rag_service\n \n     def _get_async_backend(self):\n+        \"\"\"Used by: ConcreteBackend.chat, ConcreteBackend.chat_stream.\"\"\"\n         if self._async_backend is None:\n             try:\n                 from async_backend import AsyncZenAIBackend\n@@ -222,6 +243,7 @@\n         rag_mode: str = \"enhanced\",\n         streaming: bool = False,\n     ) -> RAGResult:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         t0 = time.perf_counter()\n         result = RAGResult()\n \n@@ -337,6 +359,7 @@\n         rag_enabled: bool = True,\n         rag_mode: str = \"enhanced\",\n     ) -> AsyncIterator[str]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         backend = self._get_async_backend()\n         if not backend:\n             yield \"No LLM backend available.\"\n@@ -350,6 +373,10 @@\n     async def council_chat(\n         self, prompt: str, *, mode: str = \"council\"\n     ) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             from config_system import config\n@@ -367,6 +394,7 @@\n     # ── RAG Scanning ─────────────────────────────────────────────────────\n \n     async def scan_web(self, url: str, *, max_pages: int = 10) -> ScanResult:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         t0 = time.perf_counter()\n         try:\n             from zena_mode.website_scraper import WebsiteScraper\n@@ -394,6 +422,7 @@\n             return ScanResult()\n \n     async def scan_folder(self, path: str, *, max_files: int = 500) -> ScanResult:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         t0 = time.perf_counter()\n         try:\n             extractor = self._get_extractor()\n@@ -423,6 +452,7 @@\n     async def scan_email(\n         self, path_or_config: str, *, mode: str = \"local\"\n     ) -> ScanResult:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         t0 = time.perf_counter()\n         try:\n             from zena_mode.email_ingestor import EmailIngestor\n@@ -448,6 +478,7 @@\n             return ScanResult()\n \n     async def build_index(self, documents: list[str]) -> None:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         rag = self._get_rag_system()\n         if rag:\n             await asyncio.to_thread(rag.build_index, documents)\n@@ -457,6 +488,7 @@\n     async def rag_search(\n         self, query: str, *, top_k: int = 5, alpha: float = 0.5\n     ) -> list[dict[str, Any]]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         rag = self._get_rag_system()\n         if not rag:\n             return []\n@@ -470,6 +502,7 @@\n             return []\n \n     async def rag_stats(self) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         rag = self._get_rag_system()\n         if not rag:\n             return {\"chunks\": 0, \"sources\": 0}\n@@ -480,6 +513,7 @@\n             return {\"chunks\": 0}\n \n     async def rag_cleanup(self) -> dict[str, Any]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         try:\n             ConflictDetector = _safe_import(\"Core.conflict_detector\", \"ConflictDetector\")\n             if ConflictDetector is None:\n@@ -497,6 +531,7 @@\n             return {\"error\": str(exc)}\n \n     async def rag_dedup(self) -> dict[str, Any]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         try:\n             ContentDeduplicator = _safe_import(\n                 \"Core.deduplication\", \"ContentDeduplicator\"\n@@ -518,6 +553,7 @@\n     # ── Models ────────────────────────────────────────────────────────────\n \n     async def list_models(self) -> list[ModelInfo]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             from config_system import config\n \n@@ -537,6 +573,10 @@\n         return []\n \n     async def load_model(self, filename: str) -> bool:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             resp = requests.post(\n@@ -551,6 +591,10 @@\n     async def download_model(\n         self, repo_id: str, filename: str\n     ) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             resp = requests.post(\n@@ -565,6 +609,10 @@\n     # ── Voice ─────────────────────────────────────────────────────────────\n \n     async def speak(self, text: str) -> dict[str, Any]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             resp = requests.post(\n@@ -577,6 +625,10 @@\n             return {\"error\": str(exc)}\n \n     async def voice_devices(self) -> list[dict[str, Any]]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             resp = requests.get(\n@@ -589,6 +641,10 @@\n     # ── Health & Diagnostics ──────────────────────────────────────────────\n \n     async def health(self) -> HealthStatus:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         status = HealthStatus()\n         try:\n             import requests\n@@ -634,6 +690,10 @@\n         return status\n \n     async def benchmark(self) -> dict[str, Any]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         try:\n             import requests\n             from config_system import config\n@@ -679,6 +739,7 @@\n     async def save_message(\n         self, role: str, content: str, *, session_id: str = \"\"\n     ) -> None:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         mem = self._get_conversation_memory()\n         if mem:\n             try:\n@@ -689,6 +750,7 @@\n     async def build_context(\n         self, prompt: str, *, session_id: str = \"\"\n     ) -> str:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         mem = self._get_conversation_memory()\n         if mem:\n             try:\n@@ -700,6 +762,7 @@\n     # ── Evaluation & Cache ────────────────────────────────────────────────\n \n     async def cache_stats(self) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             SemanticCache = _safe_import(\"Core.semantic_cache\", \"SemanticCache\")\n             if SemanticCache:\n@@ -710,6 +773,7 @@\n         return {\"hits\": 0, \"misses\": 0}\n \n     async def eval_stats(self) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             AnswerEvaluator = _safe_import(\"Core.evaluation\", \"AnswerEvaluator\")\n             if AnswerEvaluator:\n@@ -722,6 +786,7 @@\n     # ── Background Services ───────────────────────────────────────────────\n \n     async def start_gateways(self) -> dict[str, bool]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         result: dict[str, bool] = {\"telegram\": False, \"whatsapp\": False}\n         try:\n             from config_system import config\n@@ -754,6 +819,7 @@\n         return result\n \n     async def check_updates(self) -> dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             from zena_mode.auto_updater import check_for_updates\n \n@@ -764,6 +830,7 @@\n     # ── File Extraction ───────────────────────────────────────────────────\n \n     async def extract_text(self, data: bytes, filename: str) -> str:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         extractor = self._get_extractor()\n         if extractor:\n             try:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "bench/app.py",
+      "line": 0,
+      "description": "24 docstring(s): _load_active_pipelines, _load_sites, _pipeline_retrieve._llm_gen, _save_active_pipelines, _save_llm_config, _save_sites, add_site, chat.generate, chat_compare._worker, chat_compare.generate, clear_index, get_pipelines, grade_site, llm_start._start, models_download.generate, remove_site, search, set_active_pipelines, set_llm_config, shared_ui_route, start_crawl._run, start_crawl._run._on_page, stats, ui",
+      "docstrings": {
+        "shared_ui_route": "Called dynamically: by name, through a table, or by a framework.",
+        "_load_active_pipelines": "Used by: chat_compare, get_pipelines.",
+        "_save_active_pipelines": "Used by: set_active_pipelines.\n\nEffects: writes files.",
+        "_save_llm_config": "Used by: llm_start._start, set_llm_config.\n\nEffects: writes files.",
+        "_load_sites": "Used by: add_site, get_sites, remove_site, start_crawl and 1 more.",
+        "_save_sites": "Used by: add_site, remove_site, start_crawl._run.\n\nEffects: writes files.",
+        "ui": "Called dynamically: by name, through a table, or by a framework.",
+        "add_site": "Called dynamically: by name, through a table, or by a framework.",
+        "remove_site": "Called dynamically: by name, through a table, or by a framework.",
+        "get_pipelines": "Called dynamically: by name, through a table, or by a framework.",
+        "set_active_pipelines": "Called dynamically: by name, through a table, or by a framework.",
+        "search": "Called dynamically: by name, through a table, or by a framework.",
+        "stats": "Called dynamically: by name, through a table, or by a framework.",
+        "clear_index": "Called dynamically: by name, through a table, or by a framework.",
+        "grade_site": "Called dynamically: by name, through a table, or by a framework.",
+        "set_llm_config": "Called dynamically: by name, through a table, or by a framework.",
+        "chat_compare._worker": "Passed by reference from: chat_compare.",
+        "chat_compare.generate": "Used by: chat_compare.",
+        "chat.generate": "Used by: chat.",
+        "llm_start._start": "Passed by reference from: llm_start.",
+        "models_download.generate": "Used by: models_download.",
+        "start_crawl._run": "Passed by reference from: start_crawl.",
+        "start_crawl._run._on_page": "Passed by reference from: start_crawl._run.",
+        "_pipeline_retrieve._llm_gen": "Passed by reference from: _pipeline_retrieve."
+      },
+      "before_sha256": "e8fe29c4d9c4b253f0b8e6ad085d53a34c1565f474f18c7143a8ff685fe66779",
+      "after_sha256": "4298e4cb61391fd020a5f70470f599adc3454c64fe9c8d137f2773cc8c2fafa7",
+      "diff": "--- a/bench/app.py\n+++ b/bench/app.py\n@@ -59,6 +59,7 @@\n \n @app.route('/shared-ui/<path:filename>')\n def shared_ui_route(filename):\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     from flask import send_from_directory\n     shared_dir = Path(__file__).parent.parent / \"zen_core_libs\" / \"zen_core_libs\" / \"ui\"\n     return send_from_directory(str(shared_dir), filename)\n@@ -121,6 +122,7 @@\n \n \n def _load_active_pipelines() -> list[str]:\n+    \"\"\"Used by: chat_compare, get_pipelines.\"\"\"\n     if _ACTIVE_PIPELINES_FILE.exists():\n         try:\n             with open(_ACTIVE_PIPELINES_FILE, \"r\", encoding=\"utf-8\") as f:\n@@ -132,6 +134,10 @@\n \n \n def _save_active_pipelines(ids: list[str]):\n+    \"\"\"Used by: set_active_pipelines.\n+\n+    Effects: writes files.\n+    \"\"\"\n     with open(_ACTIVE_PIPELINES_FILE, \"w\", encoding=\"utf-8\") as f:\n         json.dump(ids, f)\n \n@@ -158,6 +164,7 @@\n     if cfg.get(\"use_hyde\"):\n         llm = _get_llm_settings()\n         def _llm_gen(prompt):\n+            \"\"\"Passed by reference from: _pipeline_retrieve.\"\"\"\n             try:\n                 api_url = llm[\"base_url\"].rstrip(\"/\") + \"/chat/completions\"\n                 resp = http_requests.post(api_url, \n@@ -273,6 +280,10 @@\n \n \n def _save_llm_config(cfg: dict):\n+    \"\"\"Used by: llm_start._start, set_llm_config.\n+\n+    Effects: writes files.\n+    \"\"\"\n     with open(LLM_CONFIG_FILE, \"w\", encoding=\"utf-8\") as f:\n         json.dump(cfg, f, indent=2)\n \n@@ -295,6 +306,7 @@\n # ── site list persistence ────────────────────────────────────────────────\n \n def _load_sites() -> list[dict]:\n+    \"\"\"Used by: add_site, get_sites, remove_site, start_crawl and 1 more.\"\"\"\n     if SITES_FILE.exists():\n         try:\n             with open(SITES_FILE, \"r\", encoding=\"utf-8\") as f:\n@@ -305,6 +317,10 @@\n \n \n def _save_sites(sites: list[dict]):\n+    \"\"\"Used by: add_site, remove_site, start_crawl._run.\n+\n+    Effects: writes files.\n+    \"\"\"\n     with open(SITES_FILE, \"w\", encoding=\"utf-8\") as f:\n         json.dump(sites, f, ensure_ascii=False, indent=2)\n \n@@ -313,6 +329,7 @@\n \n @app.get(\"/\")\n def ui():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     resp = make_response(render_template(\"index.html\"))\n     resp.headers[\"Cache-Control\"] = \"no-cache, no-store, must-revalidate\"\n     return resp\n@@ -327,6 +344,7 @@\n \n @app.post(\"/api/sites\")\n def add_site():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     data = request.get_json(force=True)\n     url = (data.get(\"url\") or \"\").strip()\n     if not url:\n@@ -365,6 +383,7 @@\n \n @app.delete(\"/api/sites\")\n def remove_site():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     data = request.get_json(force=True)\n     url = data.get(\"url\", \"\").strip()\n     sites = _load_sites()\n@@ -377,6 +396,7 @@\n \n @app.get(\"/api/pipelines\")\n def get_pipelines():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     active = _load_active_pipelines()\n     return jsonify([\n         {\n@@ -393,6 +413,7 @@\n \n @app.post(\"/api/pipelines/active\")\n def set_active_pipelines():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     data = request.get_json(force=True)\n     ids = [pid for pid in data.get(\"pipelines\", []) if pid in PIPELINE_PRESETS]\n     if not ids:\n@@ -419,6 +440,7 @@\n         sites = [s for s in sites if target_url in s[\"url\"] or s[\"url\"] in target_url]\n \n     def _run():\n+        \"\"\"Passed by reference from: start_crawl.\"\"\"\n         try:\n             all_sites = _load_sites()  # reload for update\n             for site in sites:\n@@ -435,6 +457,7 @@\n \n                 # Live progress callback — updates page count as pages are fetched\n                 def _on_page(cr, _p=prog):\n+                    \"\"\"Passed by reference from: start_crawl._run.\"\"\"\n                     if not cr.error:\n                         _p[\"pages\"] = _p.get(\"pages\", 0) + 1\n \n@@ -527,6 +550,7 @@\n \n @app.post(\"/api/search\")\n def search():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     data = request.get_json(force=True)\n     query = (data.get(\"query\") or \"\").strip()\n     if not query:\n@@ -595,6 +619,7 @@\n \n @app.get(\"/api/stats\")\n def stats():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     base = INDEX.stats\n     base[\"reranker\"] = RERANKER.get_stats()\n     base[\"cache\"] = SEARCH_CACHE.get_stats()\n@@ -604,6 +629,7 @@\n \n @app.post(\"/api/clear\")\n def clear_index():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     INDEX.clear()\n     SEARCH_CACHE.invalidate()\n     METRICS.reset()\n@@ -662,6 +688,7 @@\n     filename = data.get(\"filename\")\n \n     def generate():\n+        \"\"\"Used by: models_download.\"\"\"\n         if catalog_id:\n             gen = MODEL_HUB.download_catalog(catalog_id)\n         elif repo_id and filename:\n@@ -771,6 +798,7 @@\n         model_path = default[\"path\"]\n \n     def _start():\n+        \"\"\"Passed by reference from: llm_start.\"\"\"\n         try:\n             LLAMA.start(\n                 model_path,\n@@ -813,6 +841,7 @@\n # --- Website Health Grader ---\n @app.get(\"/api/sites/grade\")\n def grade_site():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     url = request.args.get(\"url\")\n     if not url:\n         return jsonify({\"error\": \"url required\"}), 400\n@@ -855,6 +884,7 @@\n \n @app.post(\"/api/llm/config\")\n def set_llm_config():\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     data = request.get_json(force=True)\n     cfg = _load_llm_config()\n     for key in (\"base_url\", \"api_key\", \"model\", \"system_prompt\"):\n@@ -1053,6 +1083,7 @@\n     rag_timing[\"history_sent\"] = len(trimmed_messages)\n \n     def generate():\n+        \"\"\"Used by: chat.\"\"\"\n         full_response = []   # collect for hallucination check\n         try:\n             if \"gemini\" in llm[\"model\"].lower():\n@@ -1191,6 +1222,7 @@\n     q = queue_mod.Queue()\n \n     def _worker(pid):\n+        \"\"\"Passed by reference from: chat_compare.\"\"\"\n         pd = pipeline_data[pid]\n         full_text = []\n         t0 = time.monotonic()\n@@ -1251,6 +1283,7 @@\n         threading.Thread(target=_worker, args=(pid,), daemon=True).start()\n \n     def generate():\n+        \"\"\"Used by: chat_compare.\"\"\"\n         done = 0\n         total = len(active_ids)\n         deadline = time.monotonic() + 180  # 3-minute total timeout\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "bench/crawler.py",
+      "line": 0,
+      "description": "2 docstring(s): CrawlResult, CrawlStats",
+      "docstrings": {
+        "CrawlResult": "Created by: crawl_site.",
+        "CrawlStats": "Created by: crawl_site."
+      },
+      "before_sha256": "7228ebfb2361175867dd7684bd87c992723669e92105858ed0f3afae3b9b35b1",
+      "after_sha256": "b97d84c46e6a45f2a7618b0ff6ed5a3dce56a108fea52b02968bcc420ba96639",
+      "diff": "--- a/bench/crawler.py\n+++ b/bench/crawler.py\n@@ -24,6 +24,7 @@\n \n @dataclass\n class CrawlResult:\n+    \"\"\"Created by: crawl_site.\"\"\"\n     url: str\n     title: str\n     text: str\n@@ -34,6 +35,7 @@\n \n @dataclass\n class CrawlStats:\n+    \"\"\"Created by: crawl_site.\"\"\"\n     pages_fetched: int = 0\n     pages_skipped: int = 0\n     pages_errored: int = 0\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "config_system.py",
+      "line": 0,
+      "description": "1 docstring(s): load_config",
+      "docstrings": {
+        "load_config": "Used by: start_llm.load_launch_config."
+      },
+      "before_sha256": "0462e33d3b46df2ac74ab4e4230fdbad6b82c7077d3a5269eb9241934f6a3a21",
+      "after_sha256": "5f5b7d1d734b42e1bb77bdb98c093bced6177d90e9d5088a1e2823a641a02df4",
+      "diff": "--- a/config_system.py\n+++ b/config_system.py\n@@ -306,6 +306,7 @@\n \n \n def load_config(config_path: Path = Path(\"config.json\")) -> AppConfig:\n+    \"\"\"Used by: start_llm.load_launch_config.\"\"\"\n     global config\n     config = AppConfig.from_json(config_path)\n     return config\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "download_model.py",
+      "line": 0,
+      "description": "4 docstring(s): _download_heartbeat._run, _install_line_logged_tqdm._LineLoggedTqdm, _install_line_logged_tqdm._LineLoggedTqdm.update, main",
+      "docstrings": {
+        "main": "Used by: download_model (at import).\n\nEffects: writes files.",
+        "_download_heartbeat._run": "Passed by reference from: _download_heartbeat.",
+        "_install_line_logged_tqdm._LineLoggedTqdm": "Not constructed directly in this repository: a base class, a type, or unused.",
+        "_install_line_logged_tqdm._LineLoggedTqdm.update": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "2d275f7207ebb60c99df29ad4f119bcc6c6f0c4ff9705398021eb0b0933c13ee",
+      "after_sha256": "60286f6100d8cb9398e14b9b088b4b9231c110202889ce13710db2a2d2627c3c",
+      "diff": "--- a/download_model.py\n+++ b/download_model.py\n@@ -188,6 +188,7 @@\n     _Base = fd.tqdm\n \n     class _LineLoggedTqdm(_Base):  # type: ignore[misc,valid-type]\n+        \"\"\"Not constructed directly in this repository: a base class, a type, or unused.\"\"\"\n         __slots__ = (\"_zenai_last_log_pct\", \"_zenai_last_log_n\")\n \n         def __init__(self, *args: Any, **kwargs: Any) -> None:\n@@ -198,6 +199,7 @@\n             self._zenai_last_log_n = 0\n \n         def update(self, n: int = 1) -> Any:\n+            \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n             r = super().update(n)\n             total = self.total\n             n_done = int(getattr(self, \"n\", 0) or 0)\n@@ -227,6 +229,7 @@\n     stop = threading.Event()\n \n     def _run() -> None:\n+        \"\"\"Passed by reference from: _download_heartbeat.\"\"\"\n         t0 = time.monotonic()\n         # First ping a bit sooner — common case: slow first chunk still shows 0%%.\n         first = 30.0\n@@ -268,6 +271,10 @@\n \n \n def main() -> int:\n+    \"\"\"Used by: download_model (at import).\n+\n+    Effects: writes files.\n+    \"\"\"\n     parser = argparse.ArgumentParser(\n         description=\"Download a GGUF model for ZenAIos (llama-cpp / chat).\",\n         epilog=f\"Default preset: {DEFAULT_PRESET}. Set MODEL_REPO_ID (+ optional MODEL_FILENAME) to override.\",\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "llm_adapters.py",
+      "line": 0,
+      "description": "10 docstring(s): AnthropicAdapter.query, GeminiAdapter.query, HuggingFaceAdapter.query, LLMResponse.__post_init__, LocalLlamaAdapter.query, LocalLlamaAdapter.validate, OllamaAdapter.query, OllamaAdapter.validate, OpenAIAdapter.query, OpenAIAdapter.validate",
+      "docstrings": {
+        "GeminiAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "HuggingFaceAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "AnthropicAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "OpenAIAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "OpenAIAdapter.validate": "Used by: llm_backend.LLMBackend.stream_llm,\nllm_backend.LLMBackend.validate_provider.",
+        "OllamaAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "OllamaAdapter.validate": "Used by: llm_backend.LLMBackend.stream_llm,\nllm_backend.LLMBackend.validate_provider.",
+        "LocalLlamaAdapter.query": "Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\nx_ray_claude.LLMHelper.query_sync._run.",
+        "LocalLlamaAdapter.validate": "Used by: llm_backend.LLMBackend.stream_llm,\nllm_backend.LLMBackend.validate_provider.",
+        "LLMResponse.__post_init__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "fb69b10fa4d6d449f8af47660c19441111dacc9b18f18e7b9508aa4c788f0501",
+      "after_sha256": "98240aa9df630f333b4cb05265db4231b78b05c5af16e112069110cd779aee96",
+      "diff": "--- a/llm_adapters.py\n+++ b/llm_adapters.py\n@@ -70,6 +70,7 @@\n     success: bool = True\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.timestamp:\n             self.timestamp = datetime.now().isoformat()\n \n@@ -122,6 +123,9 @@\n             logger.debug(f\"[LLM] FIFO adapter not available: {exc}\")\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.adapter:\n             try:\n                 async for chunk in self.adapter.query(request):\n@@ -170,6 +174,9 @@\n             yield f\"Error: {exc}\"\n \n     async def validate(self) -> bool:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm,\n+        llm_backend.LLMBackend.validate_provider.\n+        \"\"\"\n         if self.adapter:\n             try:\n                 return await self.adapter.validate()\n@@ -195,6 +202,9 @@\n         self.endpoint = endpoint\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.client is None:\n             yield \"Error: httpx not installed\"\n             return\n@@ -224,6 +234,9 @@\n             yield f\"Error: {exc}\"\n \n     async def validate(self) -> bool:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm,\n+        llm_backend.LLMBackend.validate_provider.\n+        \"\"\"\n         if self.client is None:\n             return False\n         try:\n@@ -245,6 +258,9 @@\n         self.endpoint = \"https://api.openai.com/v1\"\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.client is None:\n             yield \"Error: httpx not installed\"\n             return\n@@ -287,6 +303,9 @@\n             yield f\"Error: {exc}\"\n \n     async def validate(self) -> bool:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm,\n+        llm_backend.LLMBackend.validate_provider.\n+        \"\"\"\n         if not self.api_key or self.client is None:\n             return False\n         try:\n@@ -311,6 +330,9 @@\n         self.endpoint = \"https://api.anthropic.com/v1\"\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.client is None:\n             yield \"Error: httpx not installed\"\n             return\n@@ -363,6 +385,9 @@\n         self.endpoint = \"https://api-inference.huggingface.co/models\"\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.client is None:\n             yield \"Error: httpx not installed\"\n             return\n@@ -404,6 +429,9 @@\n         self.endpoint = \"https://generativelanguage.googleapis.com/v1beta\"\n \n     async def query(self, request: LLMRequest) -> AsyncGenerator[str, None]:\n+        \"\"\"Used by: llm_backend.LLMBackend.stream_llm, run_queries_report.call_llm,\n+        x_ray_claude.LLMHelper.query_sync._run.\n+        \"\"\"\n         if self.client is None:\n             yield \"Error: httpx not installed\"\n             return\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "medical_scenarios/generate_scenarios.py",
+      "line": 0,
+      "description": "1 docstring(s): main",
+      "docstrings": {
+        "main": "Used by: medical_scenarios.generate_scenarios (at import).\n\nEffects: writes files."
+      },
+      "before_sha256": "c59d34d1526098e21bd27d5b3b5d4e1c90739b4904a1a1e80c1273b35bb0ed93",
+      "after_sha256": "384403109900aee3e6e69df81d32c8815e3bd947ad4e997c58b6c6acf7d90cb0",
+      "diff": "--- a/medical_scenarios/generate_scenarios.py\n+++ b/medical_scenarios/generate_scenarios.py\n@@ -133,6 +133,10 @@\n \n \n def main():\n+    \"\"\"Used by: medical_scenarios.generate_scenarios (at import).\n+\n+    Effects: writes files.\n+    \"\"\"\n     print(\"Generating medical scenario documents...\")\n     for s in SCENARIOS:\n         path = DATA_DIR / f\"{s['id']}.txt\"\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "mock_backend.py",
+      "line": 0,
+      "description": "2 docstring(s): MockAsyncBackend.download_model, MockAsyncBackend.set_active_model",
+      "docstrings": {
+        "MockAsyncBackend.download_model": "Called dynamically: by name, through a table, or by a framework.",
+        "MockAsyncBackend.set_active_model": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "11d8516f9e69a6075680006989c64877c045b4309e37e3057b88cfc88d1b2fab",
+      "after_sha256": "dade07b4f38efe1ca6fa36665b6fdb500c001b093c027ee1287633c8ba51f941",
+      "diff": "--- a/mock_backend.py\n+++ b/mock_backend.py\n@@ -41,9 +41,11 @@\n         return [\"mock-model.gguf\"]\n \n     async def download_model(self, repo_id: str, filename: str) -> bool:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         logger.info(f\"[MockBackend] download_model({repo_id}, {filename}) — no-op\")\n         return True\n \n     async def set_active_model(self, model_name: str) -> bool:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         logger.info(f\"[MockBackend] set_active_model({model_name}) — no-op\")\n         return True\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "model_manager.py",
+      "line": 0,
+      "description": "1 docstring(s): download_model_async._download",
+      "docstrings": {
+        "download_model_async._download": "Passed by reference from: download_model_async."
+      },
+      "before_sha256": "6e389472d547a99a4a5890bd1c5a63c318f076045326aadbcda22f202763e4ed",
+      "after_sha256": "a76bf6233475761566ba305c23dbc54eecaaae22a7b6633b7dcd5bb4ae19ea44",
+      "diff": "--- a/model_manager.py\n+++ b/model_manager.py\n@@ -65,6 +65,7 @@\n     \"\"\"Download a model file in a background thread.\"\"\"\n \n     def _download():\n+        \"\"\"Passed by reference from: download_model_async.\"\"\"\n         try:\n             from huggingface_hub import hf_hub_download\n             logger.info(f\"Downloading {filename} from {repo_id}...\")\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "process_ownership.py",
+      "line": 0,
+      "description": "5 docstring(s): _lock, _unlock, describe, is_owned, load_registry",
+      "docstrings": {
+        "load_registry": "Called dynamically: by name, through a table, or by a framework.",
+        "is_owned": "Used by: owned_pids, utils.ProcessManager.prune_owned.",
+        "describe": "Used by: utils.ProcessManager.get_zombies, utils.kill_process_by_port.",
+        "_lock": "Used by: registry_lock.",
+        "_unlock": "Used by: registry_lock."
+      },
+      "before_sha256": "e09f515e74b53d32efb55650489405a62cc22dfa1b22119d0dd0716902ce2fa9",
+      "after_sha256": "b927ab6e842a0a61bfc4c370fcc5e5b103b34b5dd429174969dce9fbcc404976",
+      "diff": "--- a/process_ownership.py\n+++ b/process_ownership.py\n@@ -24,6 +24,7 @@\n \n \n def load_registry(path) -> dict:\n+    \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n     try:\n         data = json.loads(Path(path).read_text(encoding=\"utf-8\"))\n     except (OSError, ValueError):\n@@ -43,6 +44,7 @@\n \n \n def is_owned(pid, entries: dict) -> bool:\n+    \"\"\"Used by: owned_pids, utils.ProcessManager.prune_owned.\"\"\"\n     if not psutil or not pid:\n         return False\n     info = entries.get(str(pid))\n@@ -169,13 +171,16 @@\n     import fcntl\n \n     def _lock(fh):\n+        \"\"\"Used by: registry_lock.\"\"\"\n         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)\n \n     def _unlock(fh):\n+        \"\"\"Used by: registry_lock.\"\"\"\n         fcntl.flock(fh, fcntl.LOCK_UN)\n \n \n def describe(pid) -> str:\n+    \"\"\"Used by: utils.ProcessManager.get_zombies, utils.kill_process_by_port.\"\"\"\n     try:\n         return f\"{psutil.Process(pid).name()} (PID {pid})\"\n     except Exception:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "rag_integration.py",
+      "line": 0,
+      "description": "10 docstring(s): RAGIntegration._track, RAGIntegration.clear_collection, RAGIntegration.format_context_for_llm, RAGIntegration.list_documents, RAGIntegration.search_context, RAGIntegration.upload_document, _MockRAG.format_context_for_llm, _MockRAG.search_context, _MockRAG.upload_document, _test",
+      "docstrings": {
+        "_test": "Used by: rag_integration (at import).",
+        "RAGIntegration.upload_document": "Called dynamically: by name, through a table, or by a framework.",
+        "RAGIntegration.search_context": "Used by: RAGIntegration.query_context.",
+        "RAGIntegration.format_context_for_llm": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "RAGIntegration.list_documents": "Called dynamically: by name, through a table, or by a framework.",
+        "RAGIntegration.clear_collection": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "RAGIntegration._track": "Used by: RAGIntegration.upload_document.",
+        "_MockRAG.upload_document": "Used by: RAGIntegration.upload_document.",
+        "_MockRAG.search_context": "Used by: RAGIntegration.search_context.",
+        "_MockRAG.format_context_for_llm": "Nothing in this repository refers to it: an entry point, public API, or unused."
+      },
+      "before_sha256": "a11140bd28a36037c8a6fdb4a4b83b413aff7677f03016348360d33a9896aafc",
+      "after_sha256": "14f2266ce3c079ac7ff079f03c3e0c12b11391aec67f0819859203bc9d3fb6dc",
+      "diff": "--- a/rag_integration.py\n+++ b/rag_integration.py\n@@ -62,6 +62,7 @@\n         self.docs: List[Dict[str, Any]] = []\n \n     async def upload_document(self, path: str, collection: str = \"default\"):\n+        \"\"\"Used by: RAGIntegration.upload_document.\"\"\"\n         try:\n             p = Path(path)\n             text = p.read_text(encoding=\"utf-8\") if p.exists() else str(path)\n@@ -71,6 +72,7 @@\n         return True, f\"Mock indexed: {path}\"\n \n     async def search_context(self, query: str, collection: str = \"default\", top_k: int = 3, **kwargs):\n+        \"\"\"Used by: RAGIntegration.search_context.\"\"\"\n         q = query.lower()\n         results = []\n         for d in self.docs:\n@@ -97,6 +99,7 @@\n         return results[:top_k]\n \n     def format_context_for_llm(self, results, max_tokens=2000):\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         if not results:\n             return \"\"\n         parts, total = [], 0\n@@ -159,6 +162,7 @@\n         collection_name: str = \"default\",\n         metadata: Optional[dict] = None,\n     ) -> Tuple[bool, str]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.initialized:\n             return False, \"RAG manager not initialized\"\n         try:\n@@ -190,6 +194,7 @@\n         top_k: int = 3,\n         score_threshold: float = 0.5,\n     ) -> List[dict]:\n+        \"\"\"Used by: RAGIntegration.query_context.\"\"\"\n         if not self.initialized or not self.rag_manager:\n             return []\n         try:\n@@ -279,6 +284,7 @@\n         return \"\\n\\n\".join(parts), results\n \n     def format_context_for_llm(self, results: List[dict], max_tokens: int = 12000) -> str:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         if not results:\n             return \"\"\n         parts, total = [], 0\n@@ -302,17 +308,20 @@\n         }\n \n     def list_documents(self, collection_name: Optional[str] = None) -> List[dict]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if collection_name:\n             return self.collections.get(collection_name, [])\n         return self.documents\n \n     def clear_collection(self, collection_name: str) -> bool:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         self.collections[collection_name] = []\n         return True\n \n     # ─── Private helpers ─────────────────────────────────\n \n     def _track(self, fp: Path, collection_name: str, metadata: Optional[dict]) -> None:\n+        \"\"\"Used by: RAGIntegration.upload_document.\"\"\"\n         info = {\n             \"name\": fp.name,\n             \"path\": str(fp),\n@@ -342,6 +351,7 @@\n if __name__ == \"__main__\":\n \n     async def _test():\n+        \"\"\"Used by: rag_integration (at import).\"\"\"\n         rag = await get_rag()\n         print(f\"RAG Stats: {rag.get_stats()}\")\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "scripts/intelligent_router.py",
+      "line": 0,
+      "description": "1 docstring(s): test_router",
+      "docstrings": {
+        "test_router": "Used by: scripts.intelligent_router (at import)."
+      },
+      "before_sha256": "942887c3002c8274d9d40563a2811f18d8aa4abd78cea9b7271f2c114b87ecd8",
+      "after_sha256": "c2681e778315e35e3a3b1ed67f405c904da97538a40bc66c0fa5cb435e15869a",
+      "diff": "--- a/scripts/intelligent_router.py\n+++ b/scripts/intelligent_router.py\n@@ -476,6 +476,7 @@\n \n     # Test queries\n     async def test_router():\n+        \"\"\"Used by: scripts.intelligent_router (at import).\"\"\"\n         test_queries = [\n             \"How do I start the LLM?\",\n             \"What is SWARM_ENABLED?\",\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/feedback.py",
+      "line": 0,
+      "description": "1 docstring(s): FeedbackCollector._update_model_stats",
+      "docstrings": {
+        "FeedbackCollector._update_model_stats": "Used by: FeedbackCollector.submit."
+      },
+      "before_sha256": "343ae7be2656d14762e42f0e55b5b97f5474b9e22475312d6860455193228464",
+      "after_sha256": "c74189065e6c1311840cf1738fa0bdb9c0d2077d8e42071eb53eb7a87b7b8fe7",
+      "diff": "--- a/server/feedback.py\n+++ b/server/feedback.py\n@@ -63,6 +63,7 @@\n         return entry\n \n     def _update_model_stats(self, entry: Dict[str, Any]) -> None:\n+        \"\"\"Used by: FeedbackCollector.submit.\"\"\"\n         model = entry[\"model\"]\n         if model not in self._model_stats:\n             self._model_stats[model] = {\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/routers/admin.py",
+      "line": 0,
+      "description": "2 docstring(s): prometheus_metrics._counter, prometheus_metrics._gauge",
+      "docstrings": {
+        "prometheus_metrics._counter": "Used by: prometheus_metrics.",
+        "prometheus_metrics._gauge": "Used by: prometheus_metrics."
+      },
+      "before_sha256": "0281251f4fd5e43615e0baf139d264348d001d438b7ba85681559bc64b031851",
+      "after_sha256": "032eb2d6d2a2d780984b5390782552aa2d0196867ac1f6ebef8aaec87e8d2478",
+      "diff": "--- a/server/routers/admin.py\n+++ b/server/routers/admin.py\n@@ -81,11 +81,13 @@\n     lines = []\n \n     def _counter(name, help_text, value):\n+        \"\"\"Used by: prometheus_metrics.\"\"\"\n         lines.append(f\"# HELP {name} {help_text}\")\n         lines.append(f\"# TYPE {name} counter\")\n         lines.append(f\"{name} {value}\")\n \n     def _gauge(name, help_text, value):\n+        \"\"\"Used by: prometheus_metrics.\"\"\"\n         lines.append(f\"# HELP {name} {help_text}\")\n         lines.append(f\"# TYPE {name} gauge\")\n         lines.append(f\"{name} {value}\")\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/routers/models.py",
+      "line": 0,
+      "description": "1 docstring(s): pull_model._do_download",
+      "docstrings": {
+        "pull_model._do_download": "Passed by reference from: pull_model."
+      },
+      "before_sha256": "7490258036766c29cf230725d139285f76665ce205de4d1107ffa3fd788d455e",
+      "after_sha256": "ee0b23b5731ea0c9db79d8e5d9dec10eb39c7e03b09aa11b630f01c7115e7dd6",
+      "diff": "--- a/server/routers/models.py\n+++ b/server/routers/models.py\n@@ -369,6 +369,7 @@\n     }\n \n     def _do_download():\n+        \"\"\"Passed by reference from: pull_model.\"\"\"\n         try:\n             from huggingface_hub import hf_hub_download\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/routers/rag_chat.py",
+      "line": 0,
+      "description": "2 docstring(s): RAGChatMessage, RAGChatResponse",
+      "docstrings": {
+        "RAGChatMessage": "Not constructed directly in this repository: a base class, a type, or unused.",
+        "RAGChatResponse": "Not constructed directly in this repository: a base class, a type, or unused."
+      },
+      "before_sha256": "f90a25ef45e4bb41a2b76f56e3012852ffbc8ea2add8cb12d41d4c1681e87802",
+      "after_sha256": "db8ba8b8cb45480d8ac3fb693f6f366333c8a3a55f4e409fa5a27f5f68b99651",
+      "diff": "--- a/server/routers/rag_chat.py\n+++ b/server/routers/rag_chat.py\n@@ -27,6 +27,7 @@\n \n \n class RAGChatMessage(BaseModel):\n+    \"\"\"Not constructed directly in this repository: a base class, a type, or unused.\"\"\"\n     role: str = \"user\"\n     content: str = \"\"\n \n@@ -44,6 +45,7 @@\n \n \n class RAGChatResponse(BaseModel):\n+    \"\"\"Not constructed directly in this repository: a base class, a type, or unused.\"\"\"\n     id: str\n     object: str = \"rag.chat.completion\"\n     created: int\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/schemas.py",
+      "line": 0,
+      "description": "1 docstring(s): ChatMessage",
+      "docstrings": {
+        "ChatMessage": "Created by: chat.completions, rag_chat.rag_chat."
+      },
+      "before_sha256": "a516a53ab4ddd7f2c6fab86705c6f65276620b024f7214e38fd5ff3507b1d59e",
+      "after_sha256": "84d4b07aeafc3b801dfbbb9ff2aab6c2887c78ec5335ef31e793ed05c22a3307",
+      "diff": "--- a/server/schemas.py\n+++ b/server/schemas.py\n@@ -16,6 +16,7 @@\n \n \n class ChatMessage(BaseModel):\n+    \"\"\"Created by: chat.completions, rag_chat.rag_chat.\"\"\"\n     role: str = \"user\"\n     content: str = \"\"\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "server/state.py",
+      "line": 0,
+      "description": "8 docstring(s): ResponseCache._make_key, ResponseCache.clear, ResponseCache.get, ResponseCache.stats, SwapTracker.estimate_swap_cost_ms, SwapTracker.history, SwapTracker.record, SwapTracker.stats",
+      "docstrings": {
+        "SwapTracker.record": "Called dynamically: by name, through a table, or by a framework.",
+        "SwapTracker.history": "Called dynamically: by name, through a table, or by a framework.",
+        "SwapTracker.stats": "Called dynamically: by name, through a table, or by a framework.",
+        "SwapTracker.estimate_swap_cost_ms": "Called dynamically: by name, through a table, or by a framework.",
+        "ResponseCache._make_key": "Used by: ResponseCache.get, ResponseCache.put.",
+        "ResponseCache.get": "Called dynamically: by name, through a table, or by a framework.",
+        "ResponseCache.stats": "Called dynamically: by name, through a table, or by a framework.",
+        "ResponseCache.clear": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "caeb40c5148b010a1a9df87a2974fe5088db269f1e7c9590515c1535ae029501",
+      "after_sha256": "30ad0b71eb4bb73473d5a943c023bdb309bccb272ae5e3e7403e4695444fbc3f",
+      "diff": "--- a/server/state.py\n+++ b/server/state.py\n@@ -40,10 +40,12 @@\n         self._misses = 0\n \n     def _make_key(self, messages: List[dict], temperature: float, max_tokens: int) -> str:\n+        \"\"\"Used by: ResponseCache.get, ResponseCache.put.\"\"\"\n         raw = json.dumps(messages, sort_keys=True) + f\"|{temperature}|{max_tokens}\"\n         return hashlib.sha256(raw.encode()).hexdigest()[:16]\n \n     def get(self, messages: List[dict], temperature: float, max_tokens: int) -> Optional[str]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         key = self._make_key(messages, temperature, max_tokens)\n         if key in self._cache:\n             self._hits += 1\n@@ -64,6 +66,7 @@\n             self._cache.popitem(last=False)\n \n     def stats(self) -> dict:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         total = self._hits + self._misses\n         return {\n             \"size\": len(self._cache),\n@@ -74,6 +77,7 @@\n         }\n \n     def clear(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         self._cache.clear()\n         self._hits = 0\n         self._misses = 0\n@@ -207,6 +211,7 @@\n         swap_time_ms: float,\n         trigger: str = \"manual\",\n     ):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         self._events.append(\n             {\n                 \"from_model\": from_model,\n@@ -221,11 +226,13 @@\n         self._total_downtime_ms += swap_time_ms\n \n     def history(self, last_n: int = 20) -> List[Dict[str, Any]]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         events = list(self._events)\n         events.reverse()\n         return events[:last_n]\n \n     def stats(self) -> Dict[str, Any]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self._events:\n             return {\n                 \"total_swaps\": 0,\n@@ -253,6 +260,7 @@\n         }\n \n     def estimate_swap_cost_ms(self) -> float:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self._events:\n             return 0.0\n         recent = list(self._events)[-10:]\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/adapter_factory.py",
+      "line": 0,
+      "description": "1 docstring(s): _build_adapter_map",
+      "docstrings": {
+        "_build_adapter_map": "Used by: src.adapter_factory (at import)."
+      },
+      "before_sha256": "49088ef29561a2e7a2b8a67e193e65cc4dc61ffd7958650fda3a00ce712ac158",
+      "after_sha256": "860078630a52c78ff19dc9c6c9748a5843d955a0744ce16ca6025668e5f97cf6",
+      "diff": "--- a/src/adapter_factory.py\n+++ b/src/adapter_factory.py\n@@ -41,6 +41,7 @@\n \n # Map provider names to adapter classes\n def _build_adapter_map() -> Dict[str, Type[BaseLLMAdapter]]:\n+    \"\"\"Used by: src.adapter_factory (at import).\"\"\"\n     m: Dict[str, Type[BaseLLMAdapter]] = {\n         \"Local (llama-cpp)\": LocalLLMWrapperAdapter if LocalLLMWrapperAdapter is not None else LocalLlamaAdapter,\n         \"Ollama\": OllamaAdapter,\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/api_server.py",
+      "line": 0,
+      "description": "1 docstring(s): main",
+      "docstrings": {
+        "main": "Used by: src.api_server (at import)."
+      },
+      "before_sha256": "9cfdb0baff61530f9fb58241b5c0d0d7badd4da172a045851fe1c022f3c9c214",
+      "after_sha256": "6086ca6efb3495e0d4aa433700fa239d784db1396730ddc2ab9b5ccdb211dcb7",
+      "diff": "--- a/src/api_server.py\n+++ b/src/api_server.py\n@@ -296,6 +296,7 @@\n \n \n def main():\n+    \"\"\"Used by: src.api_server (at import).\"\"\"\n     parser = argparse.ArgumentParser(\n         description=\"ZEN_RAG OpenAI-Compatible API Server v3.5\",\n         formatter_class=argparse.RawDescriptionHelpFormatter,\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/config_system.py",
+      "line": 0,
+      "description": "2 docstring(s): ConfigAdapter.embedding_config.EmbeddingConfig, ConfigAdapter.rag.RAGConfig",
+      "docstrings": {
+        "ConfigAdapter.embedding_config.EmbeddingConfig": "Created by: ConfigAdapter.embedding_config.",
+        "ConfigAdapter.rag.RAGConfig": "Created by: ConfigAdapter.rag."
+      },
+      "before_sha256": "3cc278c54b331528f5abb4a72339fd842b455de8cd70776d138af4720d252363",
+      "after_sha256": "c5dd45d1f44acc07af3b975e0b108bb0bec8507c679a1a6d3eb46710f9771269",
+      "diff": "--- a/src/config_system.py\n+++ b/src/config_system.py\n@@ -80,6 +80,7 @@\n     @property\n     def rag(self):\n         class RAGConfig:\n+            \"\"\"Created by: ConfigAdapter.rag.\"\"\"\n             embedding_model = Config.EMBEDDING_MODEL\n             embedding_model_path = getattr(Config, \"RAG_EMBEDDING_MODEL_PATH\", None)\n             reranker_model_path = getattr(Config, \"RAG_RERANKER_MODEL_PATH\", None)\n@@ -100,6 +101,7 @@\n     @property\n     def embedding_config(self):\n         class EmbeddingConfig:\n+            \"\"\"Created by: ConfigAdapter.embedding_config.\"\"\"\n             MODELS = {\n                 \"balanced\": Config.EMBEDDING_MODEL,\n                 \"fast\": \"paraphrase-multilingual-MiniLM-L12-v2\",\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/extractors/file_extractor.py",
+      "line": 0,
+      "description": "17 docstring(s): FolderScanner, FolderScanner._collect_files, FolderScanner._extract_file, FolderScanner.scan, _extract_csv, _extract_docx, _extract_html_file, _extract_pdf, _extract_pptx, _extract_rtf, _extract_xlsx, _extract_xlsx_sheets, _get_excel_rag_limits, _get_file_extractor, _read_text_file, _try_import, ingest_excel_file_to_row_sources",
+      "docstrings": {
+        "_try_import": "Used by: src.extractors.file_extractor (at import).",
+        "_read_text_file": "Used by: FolderScanner._extract_file, _extract_csv, _extract_html_file.",
+        "_get_excel_rag_limits": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "_extract_pdf": "Passed by reference from: _get_file_extractor.",
+        "_extract_docx": "Passed by reference from: _get_file_extractor.",
+        "_extract_xlsx_sheets": "Used by: _extract_xlsx, ingest_excel_file_to_row_sources.",
+        "_extract_xlsx": "Passed by reference from: _get_file_extractor.",
+        "_extract_pptx": "Passed by reference from: _get_file_extractor.",
+        "_extract_rtf": "Passed by reference from: _get_file_extractor.",
+        "_extract_csv": "Passed by reference from: _get_file_extractor.",
+        "_extract_html_file": "Passed by reference from: _get_file_extractor.",
+        "_get_file_extractor": "Used by: FolderScanner._collect_files, FolderScanner._extract_file.",
+        "FolderScanner": "Created by: content_extractor.scan_folder.",
+        "ingest_excel_file_to_row_sources": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "FolderScanner.scan": "Used by: content_extractor.scan_folder.",
+        "FolderScanner._collect_files": "Used by: FolderScanner.scan.",
+        "FolderScanner._extract_file": "Used by: FolderScanner.scan."
+      },
+      "before_sha256": "9a9c2cbc9f1c94d8aa8bf3faede28ab02de60636eee789e093b014a0c4c48ed2",
+      "after_sha256": "27be58e7bedd2d84124804867d6090cc8f934411e80af4e40a374e2e46d15393",
+      "diff": "--- a/src/extractors/file_extractor.py\n+++ b/src/extractors/file_extractor.py\n@@ -13,6 +13,7 @@\n \n # Optional heavy imports\n def _try_import(name):\n+    \"\"\"Used by: src.extractors.file_extractor (at import).\"\"\"\n     try:\n         return __import__(name)\n     except ImportError:\n@@ -37,12 +38,14 @@\n \n \n def _read_text_file(path: Path) -> str:\n+    \"\"\"Used by: FolderScanner._extract_file, _extract_csv, _extract_html_file.\"\"\"\n     raw = path.read_bytes()\n     enc = _chardet.detect(raw[:10000]).get(\"encoding\") or \"utf-8\" if _chardet else \"utf-8\"\n     return raw.decode(enc, errors=\"replace\")\n \n \n def _get_excel_rag_limits() -> Tuple[int, int]:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     try:\n         from config_system import config\n \n@@ -53,6 +56,7 @@\n \n \n def _extract_pdf(path: Path) -> Tuple[str, List[Dict]]:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     images = []\n     if _pdfplumber:\n         try:\n@@ -94,6 +98,7 @@\n \n \n def _extract_docx(path: Path) -> Tuple[str, List[Dict]]:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     if not _docx:\n         return \"[DOCX error]\", []\n     try:\n@@ -108,6 +113,7 @@\n \n \n def _extract_xlsx_sheets(path: Path):\n+    \"\"\"Used by: _extract_xlsx, ingest_excel_file_to_row_sources.\"\"\"\n     if not _openpyxl:\n         return []\n     try:\n@@ -128,11 +134,13 @@\n \n \n def _extract_xlsx(path: Path) -> str:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     sheets = _extract_xlsx_sheets(path)\n     return _sanitize_text(\"\\n\".join([f\"\\n## Sheet: {n}\\n\" + _rows_to_markdown_table(r) for n, r, _ in sheets]))\n \n \n def _extract_pptx(path: Path) -> Tuple[str, List[Dict]]:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     if not _pptx:\n         return \"[PPTX error]\", []\n     try:\n@@ -144,6 +152,7 @@\n \n \n def _extract_rtf(path: Path) -> str:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     if not _striprtf:\n         return \"[RTF error]\"\n     try:\n@@ -155,6 +164,7 @@\n \n \n def _extract_csv(path: Path) -> str:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     try:\n         raw = _read_text_file(path)\n         dialect = csv.Sniffer().sniff(raw[:2000])\n@@ -166,6 +176,7 @@\n \n \n def _extract_html_file(path: Path) -> Tuple[str, List[Dict]]:\n+    \"\"\"Passed by reference from: _get_file_extractor.\"\"\"\n     from .web_extractor import _html_converter\n \n     try:\n@@ -176,6 +187,7 @@\n \n \n def _get_file_extractor(suffix: str):\n+    \"\"\"Used by: FolderScanner._collect_files, FolderScanner._extract_file.\"\"\"\n     suffix = suffix.lower()\n     RICH = {\n         \".pdf\": _extract_pdf,\n@@ -197,6 +209,7 @@\n \n \n class FolderScanner:\n+    \"\"\"Created by: content_extractor.scan_folder.\"\"\"\n     def __init__(\n         self,\n         max_depth=5,\n@@ -212,6 +225,7 @@\n         self.unknown_extensions = {}\n \n     def scan(self, folder, progress_callback=None, completed_items=None):\n+        \"\"\"Used by: content_extractor.scan_folder.\"\"\"\n         root_path = Path(folder).resolve()\n         files = self._collect_files(root_path, root_path, self.max_depth)[: self.max_files]\n         all_text, all_sources = [], []\n@@ -234,6 +248,7 @@\n         return \"\\n\\n\".join(all_text), [], all_sources\n \n     def _collect_files(self, root, folder, max_depth, depth=0):\n+        \"\"\"Used by: FolderScanner.scan.\"\"\"\n         if depth >= max_depth:\n             return []\n         files = []\n@@ -250,6 +265,7 @@\n         return files\n \n     def _extract_file(self, path: Path):\n+        \"\"\"Used by: FolderScanner.scan.\"\"\"\n         ext = path.suffix.lower()\n         extractor = _get_file_extractor(ext)\n         if not extractor:\n@@ -267,6 +283,7 @@\n \n def ingest_excel_file_to_row_sources(fpath, folder_path, max_data_rows=9999, file_size_kb=0.0):\n     # Simplified version for now\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     sheets = _extract_xlsx_sheets(fpath)\n     res = []\n     for sn, rows, _ in sheets:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/extractors/markdown_converter.py",
+      "line": 0,
+      "description": "5 docstring(s): HTMLToStructuredMarkdown._inline_text, HTMLToStructuredMarkdown._is_noise_element, HTMLToStructuredMarkdown._list_to_markdown, HTMLToStructuredMarkdown._table_to_markdown, HTMLToStructuredMarkdown._walk",
+      "docstrings": {
+        "HTMLToStructuredMarkdown._is_noise_element": "Used by: HTMLToStructuredMarkdown._walk.",
+        "HTMLToStructuredMarkdown._walk": "Used by: HTMLToStructuredMarkdown.convert.",
+        "HTMLToStructuredMarkdown._inline_text": "Used by: HTMLToStructuredMarkdown._walk.",
+        "HTMLToStructuredMarkdown._table_to_markdown": "Used by: HTMLToStructuredMarkdown._walk.",
+        "HTMLToStructuredMarkdown._list_to_markdown": "Used by: HTMLToStructuredMarkdown._walk."
+      },
+      "before_sha256": "951d62dfcc049d5547cdf29b2ab4c0b575d10abe11cecaad1c84d2d76b511a50",
+      "after_sha256": "0b1efb599d2f12d891e41e3b9b2bc9176d2b54b17b3ff9b0633a1bdc5fbccef0",
+      "diff": "--- a/src/extractors/markdown_converter.py\n+++ b/src/extractors/markdown_converter.py\n@@ -106,6 +106,7 @@\n         return text.strip()\n \n     def _is_noise_element(self, element: Tag) -> bool:\n+        \"\"\"Used by: HTMLToStructuredMarkdown._walk.\"\"\"\n         if element.name in (\"body\", \"html\"):\n             return False\n \n@@ -134,6 +135,7 @@\n         return False\n \n     def _walk(self, element, parts: list, depth: int = 0):\n+        \"\"\"Used by: HTMLToStructuredMarkdown.convert.\"\"\"\n         if isinstance(element, str):\n             stripped = element.strip()\n             if stripped and not self._COMMENT_ARTEFACT_RE.match(stripped):\n@@ -246,6 +248,7 @@\n             self._walk(child, parts, depth)\n \n     def _inline_text(self, element) -> str:\n+        \"\"\"Used by: HTMLToStructuredMarkdown._walk.\"\"\"\n         parts = []\n         for child in element.children:\n             if isinstance(child, str):\n@@ -271,6 +274,7 @@\n         return \"\".join(parts)\n \n     def _table_to_markdown(self, table: Tag) -> str:\n+        \"\"\"Used by: HTMLToStructuredMarkdown._walk.\"\"\"\n         rows = []\n         for tr in table.find_all(\"tr\"):\n             cells = []\n@@ -285,6 +289,7 @@\n         return _rows_to_markdown_table(rows)\n \n     def _list_to_markdown(self, element: Tag, parts: list, ordered: bool = False, indent: int = 0):\n+        \"\"\"Used by: HTMLToStructuredMarkdown._walk.\"\"\"\n         prefix_space = \"  \" * indent\n         counter = 1\n         for li in element.find_all(\"li\", recursive=False):\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/extractors/web_extractor.py",
+      "line": 0,
+      "description": "4 docstring(s): WebScanner._extract_images, WebScanner._fetch_with_retry, WebScanner._normalize_link, WebScanner.scan",
+      "docstrings": {
+        "WebScanner.scan": "Used by: content_extractor.scan_web.",
+        "WebScanner._fetch_with_retry": "Used by: WebScanner.scan.\n\nEffects: uses the network.",
+        "WebScanner._extract_images": "Used by: WebScanner.scan.",
+        "WebScanner._normalize_link": "Used by: WebScanner.scan."
+      },
+      "before_sha256": "4129bfb6387154f6a284d8cbbd9f0d496d320a4b8aa33c74b853eb4be9f70b0d",
+      "after_sha256": "81eef91661b5d3f52e35a68539f0063e60cdac9a5d27502981793b10601250b4",
+      "diff": "--- a/src/extractors/web_extractor.py\n+++ b/src/extractors/web_extractor.py\n@@ -104,6 +104,7 @@\n         page_callback: Optional[Callable[[str, Dict], None]] = None,\n         completed_items: List[str] = None,\n     ) -> Tuple[str, List[Dict], List[Dict]]:\n+        \"\"\"Used by: content_extractor.scan_web.\"\"\"\n         visited = set()\n         queue = [start_url]\n         base_domain = urlparse(start_url).netloc\n@@ -202,6 +203,10 @@\n         return \"\\n\\n\".join(all_text), all_images[:500], all_sources\n \n     def _fetch_with_retry(self, url: str) -> Optional[str]:\n+        \"\"\"Used by: WebScanner.scan.\n+\n+        Effects: uses the network.\n+        \"\"\"\n         for attempt in range(self.max_retries + 1):\n             try:\n                 r = requests.get(url, timeout=self.timeout, headers={\"User-Agent\": self.user_agent})\n@@ -220,6 +225,7 @@\n         return None\n \n     def _extract_images(self, soup: BeautifulSoup, page_url: str) -> List[Dict]:\n+        \"\"\"Used by: WebScanner.scan.\"\"\"\n         if RUST_AVAILABLE and extract_images_rust:\n             try:\n                 return extract_images_rust(str(soup), page_url)\n@@ -242,6 +248,7 @@\n         return images\n \n     def _normalize_link(self, href: str, current_url: str, base_domain: str) -> Optional[str]:\n+        \"\"\"Used by: WebScanner.scan.\"\"\"\n         if not href or href.startswith((\"#\", \"mailto:\", \"tel:\", \"javascript:\")):\n             return None\n         href = urljoin(current_url, href)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/llm_adapters.py",
+      "line": 0,
+      "description": "1 docstring(s): LLMResponse.__post_init__",
+      "docstrings": {
+        "LLMResponse.__post_init__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "df115484afd7450313a19fac9d3da6936e35a0fd47c1eb6431ced0ee188c0f5f",
+      "after_sha256": "ddd6a3c5c0565e7d0dd2f95abd775388593c8a6fa649a02ba8d66216209c44b6",
+      "diff": "--- a/src/llm_adapters.py\n+++ b/src/llm_adapters.py\n@@ -65,6 +65,7 @@\n     success: bool = True\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.timestamp:\n             self.timestamp = datetime.now().isoformat()\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/llm_backend.py",
+      "line": 0,
+      "description": "1 docstring(s): call_llm._run_in_thread._run",
+      "docstrings": {
+        "call_llm._run_in_thread._run": "Used by: call_llm._run_in_thread."
+      },
+      "before_sha256": "0ea856ea64fc0b2dbdbab2d1949e210dea84493ff24b8357de73eda490049c0a",
+      "after_sha256": "1e9479a49f68c24667ff6f67a37e61bbf5a433a0dba06ff91a4930748fbc0ab2",
+      "diff": "--- a/src/llm_backend.py\n+++ b/src/llm_backend.py\n@@ -325,6 +325,7 @@\n         \"\"\"Run async code in a new thread with its own event loop\"\"\"\n \n         async def _run():\n+            \"\"\"Used by: call_llm._run_in_thread.\"\"\"\n             response = await backend.call_llm(\n                 provider=provider_full,\n                 model=model,\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/local_adapters.py",
+      "line": 0,
+      "description": "6 docstring(s): FIFOMessage.__lt__, MockLLMAdapter.close, MockLLMAdapter.query, RealisticMockLLMAdapter.close, RealisticMockLLMAdapter.query, _safe_close",
+      "docstrings": {
+        "RealisticMockLLMAdapter.close": "Called dynamically: by name, through a table, or by a framework.",
+        "RealisticMockLLMAdapter.query": "Called dynamically: by name, through a table, or by a framework.",
+        "MockLLMAdapter.query": "Called dynamically: by name, through a table, or by a framework.",
+        "MockLLMAdapter.close": "Called dynamically: by name, through a table, or by a framework.",
+        "FIFOMessage.__lt__": "Called dynamically: by name, through a table, or by a framework.",
+        "_safe_close": "Passed by reference from: src.local_adapters (at import)."
+      },
+      "before_sha256": "8c7215cdae6543aab9575e8a16f3934af02a0368ec19021a96ae24ba96929786",
+      "after_sha256": "1e8f053b9ff1bd29807c7b0ded6f67c952a6e9ad2ce72514841d571e14d4f277",
+      "diff": "--- a/src/local_adapters.py\n+++ b/src/local_adapters.py\n@@ -64,6 +64,7 @@\n             if callable(_orig_close):\n \n                 def _safe_close(self):\n+                    \"\"\"Passed by reference from: src.local_adapters (at import).\"\"\"\n                     try:\n                         if getattr(self, \"sampler\", None) is not None:\n                             _orig_close(self)\n@@ -134,6 +135,7 @@\n     metadata: Dict[str, Any] = field(default_factory=dict)\n \n     def __lt__(self, other):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if self.priority.value != other.priority.value:\n             return self.priority.value > other.priority.value\n         return self.timestamp < other.timestamp\n@@ -876,6 +878,7 @@\n         return True\n \n     async def query(self, request):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         prompt = getattr(request, \"prompt\", \"\")\n         base = f\"MOCK_ANSWER: concise answer for prompt -> {prompt[:120]}\"\n         for i in range(0, len(base), 40):\n@@ -883,6 +886,7 @@\n             await asyncio.sleep(0)\n \n     async def close(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         self.closed = True\n \n \n@@ -897,9 +901,11 @@\n         return True\n \n     async def close(self) -> None:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         self.closed = True\n \n     async def query(self, request) -> AsyncGenerator[str, None]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         prompt = getattr(request, \"prompt\", \"\")\n         base = (\n             f\"Answer: summary({len(prompt)} chars) - \"\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/rag_integration.py",
+      "line": 0,
+      "description": "11 docstring(s): RAGIntegration.clear_collection, RAGIntegration.list_documents, RAGIntegration.search._norm_score, RAGIntegration.search._raw_to_result, RAGIntegration.search_context, RAGIntegration.search_context._normalise_score, RAGIntegration.upload_document, _MockRAG.search_context, _MockRAG.upload_document, _extract_terms_from_indexed_text.is_label, _parse_markdown_tables.row_cells",
+      "docstrings": {
+        "RAGIntegration.upload_document": "Called dynamically: by name, through a table, or by a framework.",
+        "RAGIntegration.search_context": "Used by: RAGIntegration.query_context.",
+        "RAGIntegration.clear_collection": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "RAGIntegration.list_documents": "Called dynamically: by name, through a table, or by a framework.",
+        "RAGIntegration.search._norm_score": "Used by: RAGIntegration.search._raw_to_result.",
+        "RAGIntegration.search._raw_to_result": "Used by: RAGIntegration.search.",
+        "RAGIntegration.search_context._normalise_score": "Used by: RAGIntegration.search_context.",
+        "_MockRAG.upload_document": "Used by: RAGIntegration.upload_document.",
+        "_MockRAG.search_context": "Used by: RAGIntegration.search_context.",
+        "_parse_markdown_tables.row_cells": "Used by: _parse_markdown_tables.",
+        "_extract_terms_from_indexed_text.is_label": "Used by: _extract_terms_from_indexed_text."
+      },
+      "before_sha256": "bc8a5582394e63d1848f3dc0ee46b44e552e5a5668760c02b7119eab5cd50470",
+      "after_sha256": "3154037adbef678aa5e39bfbf5a89872bee9efdf8988459817beeab8652405f3",
+      "diff": "--- a/src/rag_integration.py\n+++ b/src/rag_integration.py\n@@ -156,6 +156,7 @@\n \n     # Exclude pure numbers and percentages — keep only labels with letters\n     def is_label(s: str) -> bool:\n+        \"\"\"Used by: _extract_terms_from_indexed_text.\"\"\"\n         if not s or len(s) < 2 or len(s) > 60:\n             return False\n         s_clean = s.strip()\n@@ -192,6 +193,7 @@\n         return []\n \n     def row_cells(line: str) -> List[str]:\n+        \"\"\"Used by: _parse_markdown_tables.\"\"\"\n         parts = line.split(\"|\")\n         if len(parts) < 2:\n             return []\n@@ -341,6 +343,7 @@\n         self.docs: List[dict] = []\n \n     async def upload_document(self, path: str, collection: str = \"default\"):\n+        \"\"\"Used by: RAGIntegration.upload_document.\"\"\"\n         try:\n             text = Path(path).read_text(encoding=\"utf-8\") if Path(path).exists() else str(path)\n         except Exception:\n@@ -349,6 +352,7 @@\n         return True, f\"Indexed: {path}\"\n \n     async def search_context(self, query: str, collection: str = \"default\", top_k: int = 3, **kw):\n+        \"\"\"Used by: RAGIntegration.search_context.\"\"\"\n         q = query.lower()\n         scored = []\n         for d in self.docs:\n@@ -477,6 +481,7 @@\n         collection_name: str = \"default\",\n         metadata: Optional[dict] = None,\n     ) -> Tuple[bool, str]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.initialized:\n             return False, \"RAG not initialised\"\n \n@@ -686,6 +691,7 @@\n         use_hybrid: bool = True,\n         alpha: float = 0.5,\n     ) -> List[dict]:\n+        \"\"\"Used by: RAGIntegration.query_context.\"\"\"\n         if not self.initialized or (self.rag_manager is None and not self._mem_docs):\n             return []\n \n@@ -721,6 +727,7 @@\n             import math\n \n             def _normalise_score(r: dict) -> float:\n+                \"\"\"Used by: RAGIntegration.search_context.\"\"\"\n                 if \"rerank_score\" in r:\n                     # Sigmoid normalises cross-encoder logits to 0-1\n                     return 1.0 / (1.0 + math.exp(-r[\"rerank_score\"]))\n@@ -831,6 +838,7 @@\n         import math\n \n         def _norm_score(r: dict) -> float:\n+            \"\"\"Used by: RAGIntegration.search._raw_to_result.\"\"\"\n             if r.get(\"rerank_score\") is not None:\n                 return 1.0 / (1.0 + math.exp(-r[\"rerank_score\"]))\n             if r.get(\"score\") is not None:\n@@ -838,6 +846,7 @@\n             return min((r.get(\"fusion_score\") or 0) * 60, 1.0)\n \n         def _raw_to_result(r: dict) -> dict:\n+            \"\"\"Used by: RAGIntegration.search.\"\"\"\n             res = {\n                 \"text\": r.get(\"text\", \"\"),\n                 \"url\": r.get(\"url\"),\n@@ -1073,6 +1082,7 @@\n         return stats\n \n     def clear_collection(self, collection_name: str) -> bool:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         self.collections[collection_name] = []\n         self._mem_docs = [d for d in self._mem_docs if d.get(\"collection\") != collection_name]\n         return True\n@@ -1091,6 +1101,7 @@\n         return ok\n \n     def list_documents(self, collection_name: Optional[str] = None) -> List[dict]:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if collection_name:\n             return self.collections.get(collection_name, [])\n         return self.documents\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/rag_rat_launcher.py",
+      "line": 0,
+      "description": "3 docstring(s): _run_tray.on_quit, main, main._stream_logs",
+      "docstrings": {
+        "main": "Used by: src.rag_rat_launcher (at import).\n\nEffects: runs other processes.",
+        "main._stream_logs": "Passed by reference from: main.",
+        "_run_tray.on_quit": "Passed by reference from: _run_tray."
+      },
+      "before_sha256": "bfb05dc853465ee14dcf12eb045b8a50eb073cc927de19a6068ccab83cc0d091",
+      "after_sha256": "4d5cf6551cbb0533329163994243a816747de5293f47caece235eb1c2482b8ed",
+      "diff": "--- a/src/rag_rat_launcher.py\n+++ b/src/rag_rat_launcher.py\n@@ -109,6 +109,7 @@\n             webbrowser.open(URL)\n \n         def on_quit(_icon, _item):\n+            \"\"\"Passed by reference from: _run_tray.\"\"\"\n             log.info(\"Quit requested — stopping RAG_RAT…\")\n             _icon.stop()\n             proc.terminate()\n@@ -138,6 +139,10 @@\n \n \n def main():\n+    \"\"\"Used by: src.rag_rat_launcher (at import).\n+\n+    Effects: runs other processes.\n+    \"\"\"\n     log.info(\"=\" * 60)\n     log.info(\"  RAG_RAT Pro — Starting…\")\n     log.info(f\"  App root : {APP_ROOT}\")\n@@ -183,6 +188,7 @@\n \n     # Stream streamlit logs to our log\n     def _stream_logs():\n+        \"\"\"Passed by reference from: main.\"\"\"\n         for line in proc.stdout:\n             line = line.rstrip()\n             if line:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/social_scanner.py",
+      "line": 0,
+      "description": "1 docstring(s): scan_discord_live.on_ready",
+      "docstrings": {
+        "scan_discord_live.on_ready": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "c11591fae268c525cf6c0c65fa443749a6e21c88d122983229a93c2deacb62c6",
+      "after_sha256": "3e5e21573b09ef4b89469c0756436ed37d32a00e02c50c037451850f1f8f73b7",
+      "diff": "--- a/src/social_scanner.py\n+++ b/src/social_scanner.py\n@@ -613,6 +613,7 @@\n \n     @client.event\n     async def on_ready():\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         nonlocal fetch_done\n         try:\n             channel = client.get_channel(channel_id)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "src/utils.py",
+      "line": 0,
+      "description": "3 docstring(s): DiagnosticRunner.run_smoke_test, HardwareProfiler, _load_process_ownership",
+      "docstrings": {
+        "_load_process_ownership": "Used by: src.utils (at import).",
+        "HardwareProfiler": "Not constructed directly in this repository: a base class, a type, or unused.",
+        "DiagnosticRunner.run_smoke_test": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "0af16c466f898fdf8b99dfa3311afdac8bfd99bb99b4cf8ac94e85bfb072ef66",
+      "after_sha256": "d4c0fd08e04dd4c5600c37fba16c8a93b9389368aacdc37945fad0e7ba1d5a60",
+      "diff": "--- a/src/utils.py\n+++ b/src/utils.py\n@@ -27,6 +27,7 @@\n \n def _load_process_ownership():\n     # The repo root may not be on sys.path when this copy is imported.\n+    \"\"\"Used by: src.utils (at import).\"\"\"\n     import importlib.util\n \n     spec = importlib.util.spec_from_file_location(\n@@ -260,6 +261,7 @@\n \n # --- Hardware Profiling ---\n class HardwareProfiler:\n+    \"\"\"Not constructed directly in this repository: a base class, a type, or unused.\"\"\"\n     @staticmethod\n     def get_profile() -> dict:\n         \"\"\"Cross-platform hardware detection.\"\"\"\n@@ -319,6 +321,7 @@\n \n     @staticmethod\n     async def run_smoke_test():\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         results = []\n         safe_print(f\"\\n{EMOJI['search']} Running Global System Health Check...\")\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/chat_panel.py",
+      "line": 0,
+      "description": "6 docstring(s): build_chat_panel_v2._on_chip_initial, build_chat_panel_v2._on_send, build_chat_panel_v2._send_council, build_chat_panel_v2._send_message, build_chat_panel_v2.on_clear, build_chat_panel_v2.on_clear._on_chip_reset",
+      "docstrings": {
+        "build_chat_panel_v2._send_message": "Passed by reference from: build_chat_panel_v2._on_send.",
+        "build_chat_panel_v2._send_council": "Passed by reference from: build_chat_panel_v2._on_send.",
+        "build_chat_panel_v2._on_send": "Used by: build_chat_panel_v2._on_chip_initial.\n\nPassed by reference from: build_chat_panel_v2.",
+        "build_chat_panel_v2.on_clear": "Passed by reference from: build_chat_panel_v2.",
+        "build_chat_panel_v2.on_clear._on_chip_reset": "Passed by reference from: build_chat_panel_v2.on_clear.",
+        "build_chat_panel_v2._on_chip_initial": "Passed by reference from: build_chat_panel_v2."
+      },
+      "before_sha256": "b486320ebe71cb0aa6e0e71c4d733b0211bfa977429d5a9a8e53e90550b41537",
+      "after_sha256": "dfc505e814b40bb6672da79a75eab19a091dfd65c74719d306f15a21c60e30d6",
+      "diff": "--- a/ui_flet/chat_panel.py\n+++ b/ui_flet/chat_panel.py\n@@ -453,11 +453,13 @@\n         messages_list.controls = [_chat_bubble(m) for m in history]\n     else:\n         def _on_chip_initial(text):\n+            \"\"\"Passed by reference from: build_chat_panel_v2.\"\"\"\n             query_field.value = text\n             _on_send(None)\n         messages_list.controls = [_welcome_message(on_chip_click=_on_chip_initial)]\n \n     async def _send_message(query: str):\n+        \"\"\"Passed by reference from: build_chat_panel_v2._on_send.\"\"\"\n         if not query or not query.strip():\n             return\n         user_msg = {\"role\": \"user\", \"content\": query}\n@@ -493,6 +495,7 @@\n             page.update()\n \n     async def _send_council(query: str):\n+        \"\"\"Passed by reference from: build_chat_panel_v2._on_send.\"\"\"\n         user_msg = {\"role\": \"user\", \"content\": f\"[Council] {query}\"}\n         state.messages.append(user_msg)\n         messages_list.controls.append(_chat_bubble(user_msg))\n@@ -521,6 +524,10 @@\n             page.update()\n \n     def _on_send(e):\n+        \"\"\"Used by: build_chat_panel_v2._on_chip_initial.\n+\n+        Passed by reference from: build_chat_panel_v2.\n+        \"\"\"\n         text = query_field.value\n         if not text or not text.strip():\n             return\n@@ -534,8 +541,10 @@\n     query_field.on_submit = _on_send\n \n     def on_clear(e):\n+        \"\"\"Passed by reference from: build_chat_panel_v2.\"\"\"\n         state.messages.clear()\n         def _on_chip_reset(text):\n+            \"\"\"Passed by reference from: build_chat_panel_v2.on_clear.\"\"\"\n             query_field.value = text\n             _on_send(None)\n         messages_list.controls = [_welcome_message(on_chip_click=_on_chip_reset)]\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/data_inspector.py",
+      "line": 0,
+      "description": "11 docstring(s): build_analytics_tab, build_cache_panel, build_cache_panel._load, build_cleanup_panel, build_cleanup_panel.on_run, build_data_status_bar, build_data_tab, build_db_panel._load, build_dedup_panel, build_dedup_panel.on_run, build_eval_panel",
+      "docstrings": {
+        "build_data_status_bar": "Used by: app._build_main_content.",
+        "build_data_tab": "Used by: app (at import).",
+        "build_analytics_tab": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "build_cleanup_panel": "Used by: app (at import).",
+        "build_cache_panel": "Used by: app (at import).",
+        "build_eval_panel": "Used by: app (at import).",
+        "build_dedup_panel": "Used by: app (at import).",
+        "build_dedup_panel.on_run": "Passed by reference from: build_dedup_panel.",
+        "build_cache_panel._load": "Passed by reference from: build_cache_panel.",
+        "build_cleanup_panel.on_run": "Passed by reference from: build_cleanup_panel.",
+        "build_db_panel._load": "Passed by reference from: build_db_panel."
+      },
+      "before_sha256": "9717ff72cbcc3150ea2684b5ecd54e293d65cbc372bca41e2ff16f19b4acf500",
+      "after_sha256": "7d8735359c8a0e2f73d8c71a1211cf4e7438827751b64bb9f22538c833b39ba2",
+      "diff": "--- a/ui_flet/data_inspector.py\n+++ b/ui_flet/data_inspector.py\n@@ -24,6 +24,7 @@\n \n \n def build_data_status_bar(page: ft.Page, state: AppState, on_rebuild) -> ft.Container:\n+    \"\"\"Used by: app._build_main_content.\"\"\"\n     n_sources = len(state.rag_sources)\n     n_msgs = len(state.messages)\n     name = state.rag_source_name or \"—\"\n@@ -70,6 +71,7 @@\n \n \n def build_data_tab(state: AppState) -> ft.Container:\n+    \"\"\"Used by: app (at import).\"\"\"\n     sources = state.rag_sources\n     if not sources:\n         return ft.Container(\n@@ -108,6 +110,7 @@\n \n \n def build_analytics_tab(state: AppState) -> ft.Container:\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     n_sources = len(state.rag_sources)\n     n_msgs = len(state.messages)\n     n_user = len([m for m in state.messages if m.get(\"role\") == \"user\"])\n@@ -174,6 +177,7 @@\n     results = ft.ListView(controls=[], expand=True, spacing=4)\n \n     async def _load():\n+        \"\"\"Passed by reference from: build_db_panel.\"\"\"\n         try:\n             rag = services.rag_integration\n             if not rag:\n@@ -211,10 +215,12 @@\n \n \n def build_cleanup_panel(page: ft.Page, state: AppState) -> ft.Container:\n+    \"\"\"Used by: app (at import).\"\"\"\n     status_text = ft.Text(\"\", size=12, color=TH.dim)\n     results = ft.ListView(controls=[], expand=True, spacing=4)\n \n     async def on_run(e):\n+        \"\"\"Passed by reference from: build_cleanup_panel.\"\"\"\n         status_text.value = \"Scanning...\"\n         results.controls.clear()\n         page.update()\n@@ -265,9 +271,11 @@\n \n \n def build_cache_panel(page: ft.Page, state: AppState) -> ft.Container:\n+    \"\"\"Used by: app (at import).\"\"\"\n     info = ft.Text(\"Loading...\", size=12, color=TH.dim)\n \n     async def _load():\n+        \"\"\"Passed by reference from: build_cache_panel.\"\"\"\n         try:\n             from Core.semantic_cache import SemanticCache\n \n@@ -303,6 +311,7 @@\n \n \n def build_eval_panel(page: ft.Page, state: AppState) -> ft.Container:\n+    \"\"\"Used by: app (at import).\"\"\"\n     n_turns = len([m for m in state.messages if m.get(\"role\") == \"assistant\"])\n     return ft.Container(\n         content=ft.Column(\n@@ -325,10 +334,12 @@\n \n \n def build_dedup_panel(page: ft.Page, state: AppState) -> ft.Container:\n+    \"\"\"Used by: app (at import).\"\"\"\n     status_text = ft.Text(\"\", size=12, color=TH.dim)\n     results = ft.ListView(controls=[], expand=True, spacing=4)\n \n     async def on_run(e):\n+        \"\"\"Passed by reference from: build_dedup_panel.\"\"\"\n         status_text.value = \"Scanning...\"\n         results.controls.clear()\n         page.update()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/gateways_panel.py",
+      "line": 0,
+      "description": "3 docstring(s): build_gateways_panel._log, build_gateways_panel._toggle_telegram, build_gateways_panel._toggle_whatsapp",
+      "docstrings": {
+        "build_gateways_panel._log": "Used by: build_gateways_panel._toggle_telegram,\nbuild_gateways_panel._toggle_whatsapp.",
+        "build_gateways_panel._toggle_telegram": "Passed by reference from: build_gateways_panel.",
+        "build_gateways_panel._toggle_whatsapp": "Passed by reference from: build_gateways_panel."
+      },
+      "before_sha256": "60c2a334921dbe3376a48d8c9c839e6ee7fd771267199a73f36333519feda550",
+      "after_sha256": "6cb9df98c7242e015a165f827a43dba5c496906ab84653fc7392a8a349ad8e6e",
+      "diff": "--- a/ui_flet/gateways_panel.py\n+++ b/ui_flet/gateways_panel.py\n@@ -14,12 +14,16 @@\n     log_view = ft.ListView(controls=[], expand=True, spacing=4, auto_scroll=True)\n \n     def _log(msg: str):\n+        \"\"\"Used by: build_gateways_panel._toggle_telegram,\n+        build_gateways_panel._toggle_whatsapp.\n+        \"\"\"\n         log_view.controls.append(ft.Text(msg, size=11, color=TH.dim))\n         if len(log_view.controls) > 200:\n             log_view.controls = log_view.controls[-100:]\n         page.update()\n \n     async def _toggle_telegram(e):\n+        \"\"\"Passed by reference from: build_gateways_panel.\"\"\"\n         enabled = e.control.value\n         if hasattr(state, \"telegram_enabled\"):\n             state.telegram_enabled = enabled\n@@ -43,6 +47,7 @@\n         page.update()\n \n     async def _toggle_whatsapp(e):\n+        \"\"\"Passed by reference from: build_gateways_panel.\"\"\"\n         enabled = e.control.value\n         if hasattr(state, \"whatsapp_enabled\"):\n             state.whatsapp_enabled = enabled\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/marketplace_panel.py",
+      "line": 0,
+      "description": "3 docstring(s): build_marketplace_panel.on_check_updates, build_marketplace_panel.on_download_click, build_marketplace_panel.on_download_click._do_download",
+      "docstrings": {
+        "build_marketplace_panel.on_check_updates": "Passed by reference from: build_marketplace_panel.",
+        "build_marketplace_panel.on_download_click": "Passed by reference from: build_marketplace_panel.",
+        "build_marketplace_panel.on_download_click._do_download": "Passed by reference from: build_marketplace_panel.on_download_click."
+      },
+      "before_sha256": "7bbe8e800f8039aea0cd3dc433f7d3f3139e061f0c501094f608d3d3830b3f77",
+      "after_sha256": "feaab33fb15856d6674592383320e8b079d7975fa37d8e81e694e98637bb6714",
+      "diff": "--- a/ui_flet/marketplace_panel.py\n+++ b/ui_flet/marketplace_panel.py\n@@ -144,6 +144,7 @@\n \n     def on_check_updates(e):\n         # We'll check llama-cpp-python version (mocked version for demo if needed)\n+        \"\"\"Passed by reference from: build_marketplace_panel.\"\"\"\n         try:\n             from llama_cpp import __version__ as cpp_ver\n         except ImportError:\n@@ -160,6 +161,7 @@\n         page.update()\n \n     def on_download_click(model):\n+        \"\"\"Passed by reference from: build_marketplace_panel.\"\"\"\n         repo = model.get(\"repo\", \"\")\n         filename = model.get(\"file\", \"\")\n         if not repo or not filename:\n@@ -174,6 +176,7 @@\n \n         import threading\n         def _do_download():\n+            \"\"\"Passed by reference from: build_marketplace_panel.on_download_click.\"\"\"\n             try:\n                 mp = ModelMarketplace.get_instance()\n                 # Download to Config.MODELS_DIR or src/models\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/sidebar.py",
+      "line": 0,
+      "description": "6 docstring(s): build_sidebar_v2._change_lang, build_sidebar_v2._on_council_toggle, build_sidebar_v2._on_mode_change, build_sidebar_v2._on_rag_toggle, build_sidebar_v2._select_panel, build_sidebar_v2._toggle_theme",
+      "docstrings": {
+        "build_sidebar_v2._toggle_theme": "Passed by reference from: build_sidebar_v2.",
+        "build_sidebar_v2._change_lang": "Passed by reference from: build_sidebar_v2.",
+        "build_sidebar_v2._on_rag_toggle": "Passed by reference from: build_sidebar_v2.",
+        "build_sidebar_v2._on_mode_change": "Passed by reference from: build_sidebar_v2.",
+        "build_sidebar_v2._on_council_toggle": "Passed by reference from: build_sidebar_v2.",
+        "build_sidebar_v2._select_panel": "Used by: build_sidebar_v2."
+      },
+      "before_sha256": "0d633f9ee2d91f82e04061e41c03e93a3f1987916262dc6f84df309c16afa147",
+      "after_sha256": "fb7db203e665277ce6073b5f414b438535e2401c01384acaab49d2f7faa87bb9",
+      "diff": "--- a/ui_flet/sidebar.py\n+++ b/ui_flet/sidebar.py\n@@ -324,6 +324,7 @@\n     )\n \n     def _toggle_theme(e):\n+        \"\"\"Passed by reference from: build_sidebar_v2.\"\"\"\n         state.dark_mode = not state.dark_mode\n         TH.set_dark(state.dark_mode)\n         on_rebuild()\n@@ -348,6 +349,7 @@\n     )\n \n     def _change_lang(e):\n+        \"\"\"Passed by reference from: build_sidebar_v2.\"\"\"\n         state.app_language = e.control.value\n         try:\n             from ui.i18n import set_language\n@@ -386,6 +388,7 @@\n     )\n \n     def _on_rag_toggle(e):\n+        \"\"\"Passed by reference from: build_sidebar_v2.\"\"\"\n         state.rag_enabled = e.control.value\n         on_rebuild()\n \n@@ -405,6 +408,7 @@\n     )\n \n     def _on_mode_change(e):\n+        \"\"\"Passed by reference from: build_sidebar_v2.\"\"\"\n         state.rag_pipeline_mode = e.control.value\n         on_rebuild()\n \n@@ -418,6 +422,7 @@\n     )\n \n     def _on_council_toggle(e):\n+        \"\"\"Passed by reference from: build_sidebar_v2.\"\"\"\n         state.council_mode = e.control.value\n         on_rebuild()\n \n@@ -450,6 +455,7 @@\n         )\n \n     def _select_panel(key):\n+        \"\"\"Used by: build_sidebar_v2.\"\"\"\n         state.active_panel = key\n         on_rebuild()\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/source_config.py",
+      "line": 0,
+      "description": "5 docstring(s): build_config_panel.on_email_subsource_select, build_config_panel.on_source_select, build_config_panel.on_start_folder, build_config_panel.on_start_web, normalize_url",
+      "docstrings": {
+        "normalize_url": "Used by: build_config_panel.on_start_web.",
+        "build_config_panel.on_source_select": "Passed by reference from: build_config_panel.",
+        "build_config_panel.on_start_web": "Passed by reference from: build_config_panel.",
+        "build_config_panel.on_start_folder": "Passed by reference from: build_config_panel.",
+        "build_config_panel.on_email_subsource_select": "Passed by reference from: build_config_panel."
+      },
+      "before_sha256": "4159a3cbab6f7c21deb4589bac792244bab45d52868f426f58f792e13adfe4b3",
+      "after_sha256": "02ac9b41010ab7adb2450ef6314a72675d1ea16d9cfa21acdf1a136768b1b7d2",
+      "diff": "--- a/ui_flet/source_config.py\n+++ b/ui_flet/source_config.py\n@@ -22,6 +22,7 @@\n import re as _re\n \n def normalize_url(url: str) -> str:\n+    \"\"\"Used by: build_config_panel.on_start_web.\"\"\"\n     url = url.strip()\n     if not url:\n         return url\n@@ -70,6 +71,7 @@\n     ]\n \n     def on_source_select(e):\n+        \"\"\"Passed by reference from: build_config_panel.\"\"\"\n         label_text = e.control.label.value if hasattr(e.control.label, \"value\") else str(e.control.label)\n         state.selected_source = label_text.lower().replace(\" \", \"\")\n         if \"localfiles\" in state.selected_source:\n@@ -118,6 +120,7 @@\n         )\n \n         async def on_start_web(e):\n+            \"\"\"Passed by reference from: build_config_panel.\"\"\"\n             url = normalize_url(url_field.value)\n             if not is_valid_url(url):\n                 status_text.value = \"Invalid URL\"\n@@ -183,6 +186,7 @@\n         )\n \n         async def on_start_folder(e):\n+            \"\"\"Passed by reference from: build_config_panel.\"\"\"\n             path = path_field.value\n             if scan_folder is None:\n                 status_text.value = \"Error: content_extractor not loaded (check imports)\"\n@@ -232,6 +236,7 @@\n         state.selected_email_subsource = getattr(state, \"selected_email_subsource\", \"online\")\n \n         def on_email_subsource_select(e):\n+            \"\"\"Passed by reference from: build_config_panel.\"\"\"\n             label_text = e.control.label.value if hasattr(e.control.label, \"value\") else str(e.control.label)\n             state.selected_email_subsource = \"online\" if \"Online\" in label_text else \"local\"\n             on_rebuild()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_flet/state.py",
+      "line": 0,
+      "description": "3 docstring(s): AppState.__getattr__, AppState.__setattr__, AppState.notify",
+      "docstrings": {
+        "AppState.__getattr__": "Called dynamically: by name, through a table, or by a framework.\n\nRaises: AttributeError.",
+        "AppState.__setattr__": "Called dynamically: by name, through a table, or by a framework.",
+        "AppState.notify": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "f3c807bd376763ae08248c46237047faa17b7c0bd9787f8c910b919e988ac5b7",
+      "after_sha256": "b335b9557a23c9d6767f8a9e25dd415fd4a8406b6c288cf396533f28f14ffe9e",
+      "diff": "--- a/ui_flet/state.py\n+++ b/ui_flet/state.py\n@@ -132,12 +132,17 @@\n     # ── Attribute access ──────────────────────────────────────────────────\n \n     def __getattr__(self, name: str) -> Any:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\n+\n+        Raises: AttributeError.\n+        \"\"\"\n         data = object.__getattribute__(self, \"_data\")\n         if name in data:\n             return data[name]\n         raise AttributeError(f\"AppState has no attribute '{name}'\")\n \n     def __setattr__(self, name: str, value: Any) -> None:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         data = object.__getattribute__(self, \"_data\")\n         data[name] = value\n \n@@ -147,6 +152,7 @@\n         self._subscribers.append(callback)\n \n     def notify(self) -> None:\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         for cb in self._subscribers:\n             try:\n                 cb()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "ui_state.py",
+      "line": 0,
+      "description": "1 docstring(s): UIState.set",
+      "docstrings": {
+        "UIState.set": "Only tests use it (1): nothing in the application calls it."
+      },
+      "before_sha256": "9ea246a64fe2725663ba3a0d74a87ef413f34a7227ea929c88eb0ebf2e9e6371",
+      "after_sha256": "5ae38840f22fe0e25d0833aeb8049505158b330f07cbd2f3eb01c38f53d47d55",
+      "diff": "--- a/ui_state.py\n+++ b/ui_state.py\n@@ -28,6 +28,7 @@\n             return val\n \n     def set(self, key: str, value: Any) -> None:\n+        \"\"\"Only tests use it (1): nothing in the application calls it.\"\"\"\n         with self._lock:\n             self._state[key] = value\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "utils.py",
+      "line": 0,
+      "description": "1 docstring(s): ProcessManager.prune_owned._drop",
+      "docstrings": {
+        "ProcessManager.prune_owned._drop": "Passed by reference from: ProcessManager.prune_owned."
+      },
+      "before_sha256": "ba6e286cb195d4e8754a928871817de3627c4dc6f9349ec9599dae99cc31db11",
+      "after_sha256": "dc8ef2aa171a7c62432f9bdfdf5cb9deb7ccd0c48c0ecc207f97cfe7ffb006bf",
+      "diff": "--- a/utils.py\n+++ b/utils.py\n@@ -407,6 +407,7 @@\n         if dropped:\n \n             def _drop(latest):\n+                \"\"\"Passed by reference from: ProcessManager.prune_owned.\"\"\"\n                 for pid_str in dropped:\n                     if latest.get(pid_str) == entries[pid_str]:\n                         latest.pop(pid_str, None)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "x_ray_claude.py",
+      "line": 0,
+      "description": "10 docstring(s): CodeSmellDetector._check_class, CodeSmellDetector._check_function, DuplicateFinder.find.find_root, DuplicateFinder.find.union, LLMHelper._ensure_loaded, LLMHelper.query_sync._run, Severity.icon, _compute_nesting_depth._walk, main, parse_args",
+      "docstrings": {
+        "parse_args": "Used by: main.",
+        "main": "Used by: x_ray_claude (at import).\n\nEffects: writes files.",
+        "DuplicateFinder.find.find_root": "Used by: DuplicateFinder.find, DuplicateFinder.find.union.",
+        "DuplicateFinder.find.union": "Used by: DuplicateFinder.find.",
+        "CodeSmellDetector._check_function": "Used by: CodeSmellDetector.detect.",
+        "CodeSmellDetector._check_class": "Used by: CodeSmellDetector.detect.",
+        "LLMHelper._ensure_loaded": "Used by: LLMHelper.query_sync.\n\nRaises: RuntimeError.",
+        "LLMHelper.query_sync._run": "Used by: LLMHelper.query_sync.",
+        "_compute_nesting_depth._walk": "Used by: _compute_nesting_depth.",
+        "Severity.icon": "Used by: main, print_duplicate_report, print_smell_report."
+      },
+      "before_sha256": "b1f3963d50d4419a38a9d4f76f4f29fddc7dd0b972d24449f495167f08279484",
+      "after_sha256": "5e9f2afa14aeea04c351135a0703f1af3fea1cb929d000ba32d91b747c1f009a",
+      "diff": "--- a/x_ray_claude.py\n+++ b/x_ray_claude.py\n@@ -138,6 +138,7 @@\n \n     @staticmethod\n     def icon(level: str) -> str:\n+        \"\"\"Used by: main, print_duplicate_report, print_smell_report.\"\"\"\n         icons = Severity._ICONS_UNICODE if UNICODE_OK else Severity._ICONS_ASCII\n         return icons.get(level, \"?\")\n \n@@ -305,6 +306,7 @@\n     max_depth = 0\n \n     def _walk(n, depth):\n+        \"\"\"Used by: _compute_nesting_depth.\"\"\"\n         nonlocal max_depth\n         nesting_types = (ast.If, ast.For, ast.While, ast.Try, ast.With, ast.ExceptHandler)\n         for child in ast.iter_child_nodes(n):\n@@ -533,6 +535,10 @@\n         return self._available\n \n     def _ensure_loaded(self):\n+        \"\"\"Used by: LLMHelper.query_sync.\n+\n+        Raises: RuntimeError.\n+        \"\"\"\n         if self._adapter is not None:\n             return\n         if not self.available:\n@@ -607,6 +613,7 @@\n         import asyncio\n \n         async def _run():\n+            \"\"\"Used by: LLMHelper.query_sync.\"\"\"\n             text = \"\"\n             async for chunk in self._adapter.query(prompt, max_tokens=max_tokens, temperature=temperature):\n                 text += chunk\n@@ -671,6 +678,7 @@\n         return self.smells\n \n     def _check_function(self, func: FunctionRecord):\n+        \"\"\"Used by: CodeSmellDetector.detect.\"\"\"\n         t = self.thresholds\n \n         # Long function\n@@ -836,6 +844,7 @@\n             )\n \n     def _check_class(self, cls: ClassRecord):\n+        \"\"\"Used by: CodeSmellDetector.detect.\"\"\"\n         t = self.thresholds\n \n         # God class (too many methods)\n@@ -1081,12 +1090,14 @@\n         parent: Dict[str, str] = {}\n \n         def find_root(x):\n+            \"\"\"Used by: DuplicateFinder.find, DuplicateFinder.find.union.\"\"\"\n             while parent.get(x, x) != x:\n                 parent[x] = parent.get(parent[x], parent[x])\n                 x = parent[x]\n             return x\n \n         def union(a, b):\n+            \"\"\"Used by: DuplicateFinder.find.\"\"\"\n             ra, rb = find_root(a), find_root(b)\n             if ra != rb:\n                 parent[ra] = rb\n@@ -1994,6 +2005,7 @@\n \n \n def parse_args():\n+    \"\"\"Used by: main.\"\"\"\n     p = argparse.ArgumentParser(\n         prog=\"X_RAY_Claude\",\n         description=\"Smart AI-Powered Code Analyzer (X-Ray 4.0)\",\n@@ -2043,6 +2055,10 @@\n \n \n def main():\n+    \"\"\"Used by: x_ray_claude (at import).\n+\n+    Effects: writes files.\n+    \"\"\"\n     args = parse_args()\n     print(BANNER)\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zen_shared_client.py",
+      "line": 0,
+      "description": "3 docstring(s): _get_requests, _shared_host_port, _truthy",
+      "docstrings": {
+        "_truthy": "Used by: allow_local_spawn, prefer_shared.",
+        "_shared_host_port": "Used by: is_shared_up.",
+        "_get_requests": "Used by: is_shared_up, register."
+      },
+      "before_sha256": "74f537d1a1799d494b5b5060e3508e7b35a575931c95ea99303464fbc9515736",
+      "after_sha256": "92e1d08a540b8433e67427fa75b74f9a01e9c7c7cf114c306e57c80c738ce4ce",
+      "diff": "--- a/zen_shared_client.py\n+++ b/zen_shared_client.py\n@@ -68,6 +68,7 @@\n # ── Flag helpers ────────────────────────────────────────────────────────────\n \n def _truthy(val: Optional[str], default: bool) -> bool:\n+    \"\"\"Used by: allow_local_spawn, prefer_shared.\"\"\"\n     if val is None:\n         return default\n     return val.strip().lower() in (\"1\", \"true\", \"yes\", \"on\")\n@@ -98,6 +99,7 @@\n \n \n def _shared_host_port() -> tuple[str, int]:\n+    \"\"\"Used by: is_shared_up.\"\"\"\n     parsed = urlparse(shared_base_url())\n     host = parsed.hostname or \"127.0.0.1\"\n     port = parsed.port or (443 if parsed.scheme == \"https\" else 80)\n@@ -107,6 +109,7 @@\n # ── HTTP plumbing (lazy, dependency-tolerant) ───────────────────────────────\n \n def _get_requests():\n+    \"\"\"Used by: is_shared_up, register.\"\"\"\n     try:\n         import requests  # type: ignore\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/analysis.py",
+      "line": 0,
+      "description": "2 docstring(s): analyze_and_write_report, analyze_file",
+      "docstrings": {
+        "analyze_file": "Used by: analyze_and_write_report.",
+        "analyze_and_write_report": "Used by: batch_manager.BatchManager.start_job._run, tools.debug_analysis\n(at import).\n\nEffects: writes files."
+      },
+      "before_sha256": "2bdfa6dbb39184df106677c73debaec71b0567ef5938c0555fcdbf5f49118b09",
+      "after_sha256": "629bdd9567c180adf78145721c660e5aa68d7078065ac1db88db81086a4ac318",
+      "diff": "--- a/zena_mode/analysis.py\n+++ b/zena_mode/analysis.py\n@@ -10,6 +10,7 @@\n \n \n def analyze_file(path: Path) -> Dict[str, Any]:\n+    \"\"\"Used by: analyze_and_write_report.\"\"\"\n     result = {\"path\": str(path), \"issues\": []}\n     try:\n         if not path.exists() or not path.is_file():\n@@ -62,6 +63,11 @@\n \n \n def analyze_and_write_report(files: List[str], job_id: str = None) -> Dict[str, Any]:\n+    \"\"\"Used by: batch_manager.BatchManager.start_job._run, tools.debug_analysis\n+    (at import).\n+\n+    Effects: writes files.\n+    \"\"\"\n     report = {\"job_id\": job_id, \"files\": [], \"summary\": {}}\n     for f in files:\n         # validate path — ensure it's under BASE_DIR to prevent path traversal\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/asgi_server.py",
+      "line": 0,
+      "description": "2 docstring(s): chat_swarm.AsyncAdapter.send_json_response, get_swarm",
+      "docstrings": {
+        "get_swarm": "Used by: chat.",
+        "chat_swarm.AsyncAdapter.send_json_response": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "44d6ed4b5b30677a9878c82ae39b5759cf73c1968363cb8c6da62f95f19b1776",
+      "after_sha256": "3feb410fde61602e4b940b1576f9561ea3fc033feeae7ed403a32610bd121947",
+      "diff": "--- a/zena_mode/asgi_server.py\n+++ b/zena_mode/asgi_server.py\n@@ -111,6 +111,7 @@\n \n \n def get_swarm():\n+    \"\"\"Used by: chat.\"\"\"\n     global _swarm_arbitrator\n     if _swarm_arbitrator is None:\n         from zena_mode.swarm_arbitrator import SwarmArbitrator\n@@ -144,6 +145,7 @@\n             return self.body\n \n         def send_json_response(self, code, content):\n+            \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n             self._response = JSONResponse(status_code=code, content=content)\n \n     try:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/auto_updater.py",
+      "line": 0,
+      "description": "1 docstring(s): is_newer.parse_version",
+      "docstrings": {
+        "is_newer.parse_version": "Used by: is_newer."
+      },
+      "before_sha256": "c4f82c28b8d63cf363147a11740ec797111972f52e4b8eb332470901835d385e",
+      "after_sha256": "4ba3c090891185e4fedda5754ead105c6e3a8b2dc48f11be7bb436e923ce819e",
+      "diff": "--- a/zena_mode/auto_updater.py\n+++ b/zena_mode/auto_updater.py\n@@ -84,6 +84,7 @@\n \n     def parse_version(tag: str):\n         # Extract digits: b4100 -> 4100, v1.2.3 -> (1, 2, 3)\n+        \"\"\"Used by: is_newer.\"\"\"\n         digits = re.findall(r\"\\d+\", tag)\n         return tuple(map(int, digits))\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/batch_manager.py",
+      "line": 0,
+      "description": "6 docstring(s): BatchManager._load, BatchManager._save, BatchManager.enqueue, BatchManager.list_jobs, BatchManager.start_job, BatchManager.start_job._run",
+      "docstrings": {
+        "BatchManager._load": "Used by: BatchManager.__init__.",
+        "BatchManager._save": "Used by: BatchManager.enqueue, BatchManager.start_job._run.\n\nEffects: writes files.",
+        "BatchManager.enqueue": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "BatchManager.list_jobs": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "BatchManager.start_job": "Used by: BatchManager.enqueue.",
+        "BatchManager.start_job._run": "Passed by reference from: BatchManager.start_job."
+      },
+      "before_sha256": "440e16de748e5462b46da2043eab6fe20fe0063e9ff92310772052cfbf61115c",
+      "after_sha256": "e4dd3b24fc0178c42ebe4db4e887c51a285a14758f5c9e3830b3592c22d4133d",
+      "diff": "--- a/zena_mode/batch_manager.py\n+++ b/zena_mode/batch_manager.py\n@@ -26,6 +26,7 @@\n         self._load()\n \n     def _load(self):\n+        \"\"\"Used by: BatchManager.__init__.\"\"\"\n         try:\n             if self.path.exists():\n                 with open(self.path, \"r\", encoding=\"utf-8\") as f:\n@@ -36,6 +37,10 @@\n             self._jobs = {}\n \n     def _save(self):\n+        \"\"\"Used by: BatchManager.enqueue, BatchManager.start_job._run.\n+\n+        Effects: writes files.\n+        \"\"\"\n         tmp = str(self.path) + \".tmp\"\n         try:\n             with open(tmp, \"w\", encoding=\"utf-8\") as f:\n@@ -45,6 +50,7 @@\n             logger.error(f\"Failed to save jobs: {e}\")\n \n     def enqueue(self, job_type: str, params: Dict[str, Any]) -> str:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         with self._lock:\n             jid = str(uuid.uuid4())\n             job = {\n@@ -64,6 +70,7 @@\n             return jid\n \n     def list_jobs(self) -> List[Dict[str, Any]]:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         with self._lock:\n             return list(self._jobs.values())\n \n@@ -71,6 +78,7 @@\n         return self._jobs.get(jid)\n \n     def start_job(self, jid: str):\n+        \"\"\"Used by: BatchManager.enqueue.\"\"\"\n         job = self._jobs.get(jid)\n         if not job:\n             return\n@@ -78,6 +86,7 @@\n             return\n \n         def _run():\n+            \"\"\"Passed by reference from: BatchManager.start_job.\"\"\"\n             try:\n                 job[\"status\"] = \"running\"\n                 job[\"updated_at\"] = time.time()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/chunker.py",
+      "line": 0,
+      "description": "3 docstring(s): Chunk, Chunk.__post_init__, HierarchicalChunk.__post_init__",
+      "docstrings": {
+        "Chunk": "Created by: TextChunker._recursive_chunk_wrapper,\nTextChunker.semantic_split.",
+        "HierarchicalChunk.__post_init__": "Called dynamically: by name, through a table, or by a framework.",
+        "Chunk.__post_init__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "8fb73a3ea7bdc8fa6c60f1e510139212305517c475c7abc26a7dba15601098c0",
+      "after_sha256": "9db4a2cabae15c76308a1f567a38cd83d605821f98988501a385bfb818fb8368",
+      "diff": "--- a/zena_mode/chunker.py\n+++ b/zena_mode/chunker.py\n@@ -17,12 +17,16 @@\n \n @dataclass\n class Chunk:\n+    \"\"\"Created by: TextChunker._recursive_chunk_wrapper,\n+    TextChunker.semantic_split.\n+    \"\"\"\n     text: str\n     metadata: Dict = field(default_factory=dict)\n     chunk_index: int = 0\n     hash: str = \"\"\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.hash:\n             self.hash = hashlib.sha256(self.text.encode()).hexdigest()\n \n@@ -243,6 +247,7 @@\n     metadata: Dict = field(default_factory=dict)\n \n     def __post_init__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if not self.parent_id:\n             self.parent_id = hashlib.sha256(self.parent_text.encode()).hexdigest()\n         if not self.chunk_id:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/conversation_memory.py",
+      "line": 0,
+      "description": "1 docstring(s): ConversationDB.close",
+      "docstrings": {
+        "ConversationDB.close": "Only tests use it (4): nothing in the application calls it."
+      },
+      "before_sha256": "a3e08dc0bbbf92edd8e3ee013b13c4c85bfc11d8e6da9112a90df8d156dfce9b",
+      "after_sha256": "850a33315ddce9d1b76c1eb081751b376274d0fb359528429afacf332fa3eb72",
+      "diff": "--- a/zena_mode/conversation_memory.py\n+++ b/zena_mode/conversation_memory.py\n@@ -328,6 +328,7 @@\n             ]\n \n     def close(self):\n+        \"\"\"Only tests use it (4): nothing in the application calls it.\"\"\"\n         if self.conn:\n             self.conn.close()\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/directory_scanner.py",
+      "line": 0,
+      "description": "1 docstring(s): DirectoryScanner",
+      "docstrings": {
+        "DirectoryScanner": "Not constructed directly in this repository: a base class, a type, or unused."
+      },
+      "before_sha256": "88452aedcdc3d2a46bbdc6d7959dbcc4a83198c8c249c7dcf917a41b79290828",
+      "after_sha256": "512d7250a4568f293aca88beeda4f6d7787d9650e3b68a9c9275d1827e92ef82",
+      "diff": "--- a/zena_mode/directory_scanner.py\n+++ b/zena_mode/directory_scanner.py\n@@ -14,6 +14,7 @@\n logger = logging.getLogger(__name__)\n \n class DirectoryScanner:\n+    \"\"\"Not constructed directly in this repository: a base class, a type, or unused.\"\"\"\n     def __init__(self, root_dir: str):\n         self.root_dir = Path(root_dir)\n         self.documents = []\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/dispatcher.py",
+      "line": 0,
+      "description": "1 docstring(s): FastDispatcher._get_time_str",
+      "docstrings": {
+        "FastDispatcher._get_time_str": "Passed by reference from: FastDispatcher._compile_patterns."
+      },
+      "before_sha256": "b933a747eeecbb6860fa67c2d6b6b241158c938dc060d95e1388598d46bda97f",
+      "after_sha256": "8ea1856502142c44b77375a932c6a17f8856c2fc8490ffb0f37cd94a6232faf7",
+      "diff": "--- a/zena_mode/dispatcher.py\n+++ b/zena_mode/dispatcher.py\n@@ -31,6 +31,7 @@\n         }\n \n     def _get_time_str(self):\n+        \"\"\"Passed by reference from: FastDispatcher._compile_patterns.\"\"\"\n         from datetime import datetime\n \n         return f\"It is currently {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}.\"\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/profiler.py",
+      "line": 0,
+      "description": "1 docstring(s): PerformanceMonitor.add_metric",
+      "docstrings": {
+        "PerformanceMonitor.add_metric": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "e2e40aa02f287c6cae4454997158035ab9f4a07161da17e7a076d78668d4e622",
+      "after_sha256": "2db3457aa3697b677c8ebf0fb769074dc76a90a33d7fa7590e014fabf828237e",
+      "diff": "--- a/zena_mode/profiler.py\n+++ b/zena_mode/profiler.py\n@@ -44,6 +44,7 @@\n         logger.debug(f\"[Trace:{trace_id}] {message}\")\n \n     def add_metric(self, key: str, value: float):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if key not in self.metrics:\n             return\n \n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/rag_core_bridge.py",
+      "line": 0,
+      "description": "4 docstring(s): LocalRAGv2.__del__, LocalRAGv2._format_results, _default_cache_dir, _token_overlap_score",
+      "docstrings": {
+        "_default_cache_dir": "Used by: LocalRAGv2.__init__.",
+        "_token_overlap_score": "Used by: LocalRAGv2.rerank.",
+        "LocalRAGv2._format_results": "Used by: LocalRAGv2.hybrid_search, LocalRAGv2.search.",
+        "LocalRAGv2.__del__": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "6b753b6bea0f41df3c6240eb61b4a9e8a4dd665c07f94735416c306327c69220",
+      "after_sha256": "2711c332fddce2c5d8704ca845944cb2a43d2e20375af03544cc0f4c9b9e4a30",
+      "diff": "--- a/zena_mode/rag_core_bridge.py\n+++ b/zena_mode/rag_core_bridge.py\n@@ -22,6 +22,7 @@\n \n \n def _default_cache_dir() -> Path:\n+    \"\"\"Used by: LocalRAGv2.__init__.\"\"\"\n     try:\n         from config_system import config\n \n@@ -42,6 +43,7 @@\n \n \n def _token_overlap_score(query: str, text: str) -> float:\n+    \"\"\"Used by: LocalRAGv2.rerank.\"\"\"\n     q_terms = {t for t in query.lower().split() if len(t) >= 2}\n     if not q_terms:\n         return 0.0\n@@ -192,6 +194,7 @@\n         return added\n \n     def _format_results(self, results: List[Any], *, mode: str) -> List[Dict[str, Any]]:\n+        \"\"\"Used by: LocalRAGv2.hybrid_search, LocalRAGv2.search.\"\"\"\n         formatted: List[Dict[str, Any]] = []\n         for r in results:\n             norm = _normalize_score(r.score, mode=mode)\n@@ -317,6 +320,7 @@\n             self._index._fts.close()\n \n     def __del__(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             self.close()\n         except Exception:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/rag_db.py",
+      "line": 0,
+      "description": "3 docstring(s): RAGDatabase.close, RAGDatabase.document_exists, RAGDatabase.get_chunk_text",
+      "docstrings": {
+        "RAGDatabase.close": "Called dynamically: by name, through a table, or by a framework.",
+        "RAGDatabase.document_exists": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "RAGDatabase.get_chunk_text": "Nothing in this repository refers to it: an entry point, public API, or unused."
+      },
+      "before_sha256": "c9cecfba0e2d8aa12b0152e642ad84e60ac1eaab43cf1e1ca74e6ffa3199a331",
+      "after_sha256": "d18960aa9d8b4eb52f777a735be2a4462513df312dcdc63e9e687a8b9ab9de06",
+      "diff": "--- a/zena_mode/rag_db.py\n+++ b/zena_mode/rag_db.py\n@@ -61,10 +61,12 @@\n             self.conn.execute(\"CREATE INDEX IF NOT EXISTS idx_doc_hash ON documents(content_hash)\")\n \n     def close(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         if self.conn:\n             self.conn.close()\n \n     def document_exists(self, content_hash: str) -> bool:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         with self._lock:\n             cursor = self.conn.execute(\"SELECT 1 FROM documents WHERE content_hash = ?\", (content_hash,))\n             return cursor.fetchone() is not None\n@@ -155,6 +157,7 @@\n         return results\n \n     def get_chunk_text(self, chunk_id: int) -> str:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         cursor = self.conn.execute(\"SELECT text FROM chunks WHERE id = ?\", (chunk_id,))\n         row = cursor.fetchone()\n         return row[\"text\"] if row else \"\"\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/rag_pipeline.py",
+      "line": 0,
+      "description": "4 docstring(s): LocalRAG._make_chunk_validator._validate, LocalRAG.get_stats, LocalRAG.hybrid_search, SemanticCache.clear",
+      "docstrings": {
+        "LocalRAG.hybrid_search": "Used by: LocalRAG.search, generate_rag_response.\n\nPassed by reference from: AsyncLocalRAG.hybrid_search_async,\ngenerate_rag_response_async.",
+        "LocalRAG.get_stats": "Used by: rag_panel.build_db_contents_panel._load.",
+        "LocalRAG._make_chunk_validator._validate": "Passed by reference from: LocalRAG._make_chunk_validator.",
+        "SemanticCache.clear": "Used by: LocalRAG.build_index, LocalRAG.clear_vector_index,\nLocalRAG.delete_document_by_url."
+      },
+      "before_sha256": "ab11f33d0830c9f7537a2ac7fda50117836508826d61670e63ea7fbe99022ece",
+      "after_sha256": "98afe578499be796dc173523f7e30756984075818f4ed3b95f98ceb2efe88006",
+      "diff": "--- a/zena_mode/rag_pipeline.py\n+++ b/zena_mode/rag_pipeline.py\n@@ -216,6 +216,9 @@\n                 logger.debug(\"%s\", exc)\n \n     def clear(self):\n+        \"\"\"Used by: LocalRAG.build_index, LocalRAG.clear_vector_index,\n+        LocalRAG.delete_document_by_url.\n+        \"\"\"\n         with self._lock:\n             self._exact_cache.clear()\n             self._semantic_cache.clear()\n@@ -1187,6 +1190,7 @@\n             return None  # No Qdrant → can't validate; fall back to version-only\n \n         def _validate(fingerprint) -> bool:\n+            \"\"\"Passed by reference from: LocalRAG._make_chunk_validator.\"\"\"\n             try:\n                 # If no source URLs recorded, fall back to version check only\n                 if not fingerprint.source_urls:\n@@ -1435,6 +1439,11 @@\n \n     @profile_execution(\"Hybrid Search\")\n     def hybrid_search(self, query: str, k: int = 5, alpha: float = 0.5, rerank: bool = True) -> List[Dict]:\n+        \"\"\"Used by: LocalRAG.search, generate_rag_response.\n+\n+        Passed by reference from: AsyncLocalRAG.hybrid_search_async,\n+        generate_rag_response_async.\n+        \"\"\"\n         if not self.chunks:\n             return []\n \n@@ -1607,6 +1616,7 @@\n         return True\n \n     def get_stats(self) -> Dict:\n+        \"\"\"Used by: rag_panel.build_db_contents_panel._load.\"\"\"\n         if not self.qdrant:\n             return {\"points_count\": len(self.chunks), \"status\": \"degraded\"}\n         try:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/resource_manager.py",
+      "line": 0,
+      "description": "2 docstring(s): ResourceManager.get_worker_count, ResourceManager.run_in_thread_future._target",
+      "docstrings": {
+        "ResourceManager.get_worker_count": "Nothing in this repository refers to it: an entry point, public API, or unused.",
+        "ResourceManager.run_in_thread_future._target": "Passed by reference from: ResourceManager.run_in_thread_future."
+      },
+      "before_sha256": "3cff5625d0765cd363ac68021eacddfffb68f75587d4544b7d55ace03b919c89",
+      "after_sha256": "2a3b1e3c51a238b536944d70a8a561eea7b006c368a8c0add015e40fdb33cc30",
+      "diff": "--- a/zena_mode/resource_manager.py\n+++ b/zena_mode/resource_manager.py\n@@ -73,6 +73,7 @@\n             self._worker_threads = [t for t in self._worker_threads if t.is_alive()]\n \n     def get_worker_count(self) -> int:\n+        \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n         with self._threads_lock:\n             self.cleanup_finished_threads()\n             return len(self._worker_threads)\n@@ -92,6 +93,7 @@\n         fut = loop.create_future()\n \n         def _target():\n+            \"\"\"Passed by reference from: ResourceManager.run_in_thread_future.\"\"\"\n             try:\n                 res = func(*args)\n             except Exception as e:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/server.py",
+      "line": 0,
+      "description": "13 docstring(s): LogRelay.run, VoiceStreamHandler, VoiceStreamHandler.handle_client, ZenAIOrchestrator, ZenAIOrchestrator._send_json, ZenAIOrchestrator.do_GET, ZenAIOrchestrator.do_POST, get_cached_voice_service, get_model_manager, run_ws_server, start_hub.run_uvicorn, start_server, start_voice_stream_server",
+      "docstrings": {
+        "get_model_manager": "Only tests use it (2): nothing in the application calls it.\n\nRaises: ImportError.",
+        "get_cached_voice_service": "Used by: asgi_server.speech_to_text, asgi_server.text_to_speech.\n\nRaises: ImportError.",
+        "ZenAIOrchestrator": "Only tests use it (1): nothing in the application calls it.",
+        "VoiceStreamHandler": "Created by: run_ws_server.",
+        "run_ws_server": "Used by: start_voice_stream_server.",
+        "start_voice_stream_server": "Used by: start_server.",
+        "start_server": "Used by: scripts.diagnose_startup (at import), start_llm.main,\nzena_mode.server (at import).\n\nEffects: runs other processes.",
+        "VoiceStreamHandler.handle_client": "Passed by reference from: run_ws_server.\n\nEffects: writes files.",
+        "start_hub.run_uvicorn": "Passed by reference from: start_hub.",
+        "ZenAIOrchestrator.do_POST": "Only tests use it (1): nothing in the application calls it.\n\nEffects: runs other processes.",
+        "ZenAIOrchestrator.do_GET": "Only tests use it (3): nothing in the application calls it.",
+        "ZenAIOrchestrator._send_json": "Used by: ZenAIOrchestrator.do_GET, ZenAIOrchestrator.do_POST.",
+        "LogRelay.run": "Called dynamically: by name, through a table, or by a framework."
+      },
+      "before_sha256": "8f2a52255daadc6fb0c8ae1ab4da4937e694183d82a4fbabcca03bd373a7ea68",
+      "after_sha256": "3f32a52e39834cf88e8415b10bde0e1534574c407d4c1bb5ce62a3cb583e6bcf",
+      "diff": "--- a/zena_mode/server.py\n+++ b/zena_mode/server.py\n@@ -75,6 +75,7 @@\n         self.buffer_lock = threading.Lock()\n \n     def run(self):\n+        \"\"\"Called dynamically: by name, through a table, or by a framework.\"\"\"\n         try:\n             while not self._stop_event.is_set():\n                 if not self.process:\n@@ -122,6 +123,10 @@\n     \"\"\"\n \n     def do_POST(self):\n+        \"\"\"Only tests use it (1): nothing in the application calls it.\n+\n+        Effects: runs other processes.\n+        \"\"\"\n         try:\n             length = int(self.headers.get(\"content-length\", 0))\n             body = self.rfile.read(length).decode(\"utf-8\")\n@@ -214,6 +219,7 @@\n             self._send_json(500, {\"error\": str(e)})\n \n     def do_GET(self):\n+        \"\"\"Only tests use it (3): nothing in the application calls it.\"\"\"\n         if self.path == \"/health\":\n             status = \"online\" if SERVER_PROCESS and SERVER_PROCESS.poll() is None else \"offline\"\n             experts = {p: \"running\" if proc.poll() is None else \"dead\" for p, proc in EXPERT_PROCESSES.items()}\n@@ -222,6 +228,7 @@\n             self._send_json(404, {\"error\": \"Not found\"})\n \n     def _send_json(self, code, data):\n+        \"\"\"Used by: ZenAIOrchestrator.do_GET, ZenAIOrchestrator.do_POST.\"\"\"\n         self.send_response(code)\n         self.send_header(\"Content-type\", \"application/json\")\n         self.end_headers()\n@@ -321,6 +328,10 @@\n \n \n def get_model_manager():\n+    \"\"\"Only tests use it (2): nothing in the application calls it.\n+\n+    Raises: ImportError.\n+    \"\"\"\n     global _model_manager_cache\n     if _model_manager_cache is None:\n         try:\n@@ -333,6 +344,10 @@\n \n \n def get_cached_voice_service():\n+    \"\"\"Used by: asgi_server.speech_to_text, asgi_server.text_to_speech.\n+\n+    Raises: ImportError.\n+    \"\"\"\n     global _voice_service_cache\n     if _voice_service_cache is None:\n         try:\n@@ -345,6 +360,7 @@\n \n \n class ZenAIOrchestrator(BaseZenHandler):  # noqa: F811\n+    \"\"\"Only tests use it (1): nothing in the application calls it.\"\"\"\n     def do_GET(self):\n         \"\"\"Main GET routing entry point.\"\"\"\n         # Delegate to Modular Handlers (priority order)\n@@ -527,6 +543,7 @@\n             # Run uvicorn in a background thread with its own event loop\n             # This avoids conflicts with asyncio.run() in start_llm.py\n             def run_uvicorn():\n+                \"\"\"Passed by reference from: start_hub.\"\"\"\n                 import asyncio\n \n                 loop = asyncio.new_event_loop()\n@@ -566,10 +583,15 @@\n \n \n class VoiceStreamHandler:\n+    \"\"\"Created by: run_ws_server.\"\"\"\n     def __init__(self):\n         self.clients = set()\n \n     async def handle_client(self, ws):\n+        \"\"\"Passed by reference from: run_ws_server.\n+\n+        Effects: writes files.\n+        \"\"\"\n         self.clients.add(ws)\n         try:\n             async for msg in ws:\n@@ -579,6 +601,7 @@\n \n \n async def run_ws_server():\n+    \"\"\"Used by: start_voice_stream_server.\"\"\"\n     if websockets:\n         try:\n             async with websockets.serve(VoiceStreamHandler().handle_client, \"0.0.0.0\", 8003):\n@@ -594,11 +617,17 @@\n \n \n def start_voice_stream_server():\n+    \"\"\"Used by: start_server.\"\"\"\n     if websockets:\n         threading.Thread(target=lambda: asyncio.run(run_ws_server()), daemon=True).start()\n \n \n def start_server() -> NoReturn:\n+    \"\"\"Used by: scripts.diagnose_startup (at import), start_llm.main,\n+    zena_mode.server (at import).\n+\n+    Effects: runs other processes.\n+    \"\"\"\n     global MODEL_PATH, SERVER_PROCESS, EXPERT_PROCESSES, PENDING_MODEL_SWAP\n     relay = None\n     # 1. Threading and Model Setup\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/server_stub.py",
+      "line": 0,
+      "description": "1 docstring(s): _serve_in_thread",
+      "docstrings": {
+        "_serve_in_thread": "Passed by reference from: start_hub."
+      },
+      "before_sha256": "f5bfe3f26fa3d6452c4185d7e7ad4004e75e49638cea4fa89233c8e71d1f6b43",
+      "after_sha256": "757674b208852d4b682a9b295028106a9e57a8fbbec6151a9445bc6bbcafbe5e",
+      "diff": "--- a/zena_mode/server_stub.py\n+++ b/zena_mode/server_stub.py\n@@ -68,6 +68,7 @@\n \n \n def _serve_in_thread(server: ThreadingHTTPServer):\n+    \"\"\"Passed by reference from: start_hub.\"\"\"\n     try:\n         server.serve_forever()\n     except Exception:\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/tuner.py",
+      "line": 0,
+      "description": "1 docstring(s): run_auto_tune",
+      "docstrings": {
+        "run_auto_tune": "Nothing in this repository refers to it: an entry point, public API, or unused."
+      },
+      "before_sha256": "214c7958e1f47fc949d9b0491d75385505f571a51198ce99b5ec3dcf2b3c2d08",
+      "after_sha256": "0b62183502ea097734d5b5e6a42856e816f95a9870c1703a690fb63926670c97",
+      "diff": "--- a/zena_mode/tuner.py\n+++ b/zena_mode/tuner.py\n@@ -121,5 +121,6 @@\n \n \n async def run_auto_tune(arb):\n+    \"\"\"Nothing in this repository refers to it: an entry point, public API, or unused.\"\"\"\n     tuner = SwarmTuner(arb.endpoints)\n     return await tuner.find_optimal_n()\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/universal_extractor.py",
+      "line": 0,
+      "description": "1 docstring(s): ProcessingStats.increment",
+      "docstrings": {
+        "ProcessingStats.increment": "Used by: UniversalExtractor._extract_pdf_parallel,\nUniversalExtractor._process_pdf_page,\n_UniversalExtractorBase._process_image."
+      },
+      "before_sha256": "b1140ff161330320d5d4ede20223b003d81a0a482371ba52aa552c83af693475",
+      "after_sha256": "e31d451a8db3de320856397a34b5bb66dd297bf14113f38e2eb4254d252e9660",
+      "diff": "--- a/zena_mode/universal_extractor.py\n+++ b/zena_mode/universal_extractor.py\n@@ -62,6 +62,10 @@\n     _lock: threading.Lock = field(default_factory=threading.Lock)\n \n     def increment(self, category: str, count: int = 1):\n+        \"\"\"Used by: UniversalExtractor._extract_pdf_parallel,\n+        UniversalExtractor._process_pdf_page,\n+        _UniversalExtractorBase._process_image.\n+        \"\"\"\n         with self._lock:\n             current = getattr(self, category, 0)\n             setattr(self, category, current + count)\n"
+    },
+    {
+      "rule": "XRAY-DOCSTRING",
+      "file": "zena_mode/voice_stream.py",
+      "line": 0,
+      "description": "1 docstring(s): VoiceStreamHandler._cleanup",
+      "docstrings": {
+        "VoiceStreamHandler._cleanup": "Used by: VoiceStreamHandler.handle_client."
+      },
+      "before_sha256": "2bf75ac9ce44226d98137bd04ee686b3c7fabd0c7f95809e4f8513dc1b9ffde1",
+      "after_sha256": "d79de5104dabbb5e8aa2e27563296bbefa722a12de439193ec831abfa905bba3",
+      "diff": "--- a/zena_mode/voice_stream.py\n+++ b/zena_mode/voice_stream.py\n@@ -105,6 +105,7 @@\n             file_log(\"<<< PAYLOAD SENT.\")\n \n     def _cleanup(self, websocket):\n+        \"\"\"Used by: VoiceStreamHandler.handle_client.\"\"\"\n         if websocket in self.clients:\n             del self.clients[websocket]\n         file_log(f\"[Voice] Client disconnected: {id(websocket)}\")\n"
+    }
+  ],
+  "refused": [],
+  "summaries": {
+    "asked": 0,
+    "kept": 0,
+    "refused": []
+  },
+  "model": null,
+  "remaining": 0
+}

@@ -1,0 +1,16 @@
+{
+  "conflict_id": "b1d403ce9016",
+  "new_text": "e usually on the order of ten to a hundred times. Codon compiles to machine code (via LLVM ) and supports native multithreading . [ 156 ] Codon can also compile to Python extension modules that can be imported and used from Python. MicroPython and CircuitPython are Python 3 variants that are optimized for microcontrollers , including the Lego Mindstorms EV3 . [ 157 ] Pyston is a variant of the Python runtime that uses just-in-time compilation to speed up execution of Python programs.",
+  "existing_text": "port for the RISC-V instruction-set architecture. Codon [ 154 ] is an implementation with an ahead-of-time (AOT) compiler , which compiles a statically-typed Python-like language whose \"syntax and semantics are nearly identical to Python's, there are some notable differences\" [ 155 ] For example, Codon uses 64-bit machine integers for speed, not arbitrarily as with Python; Codon developers claim that speedups over CPython are usually on the order of ten to a hundred times.",
+  "similarity": 0.7504310444194142,
+  "new_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "existing_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "new_title": "Python (programming language) - Wikipedia",
+  "existing_title": "Python (programming language) - Wikipedia",
+  "detected_at": 1794427987.3093934,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

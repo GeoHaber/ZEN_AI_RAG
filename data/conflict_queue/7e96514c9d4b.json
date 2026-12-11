@@ -1,0 +1,16 @@
+{
+  "conflict_id": "7e96514c9d4b",
+  "new_text": "145 for a very long document that needs testing. This is unique sentence number 146 for a very long document that needs testing. This is unique sentence number 147 for a very long document that needs testing. This is unique sentence number 148 for a very long document that needs testing. This is unique sentence number 149 for a very long document that needs testing. This is unique sentence number 150 for a very long document that needs testing.",
+  "existing_text": "This is unique sentence number 0 for a very long document that needs testing. This is unique sentence number 1 for a very long document that needs testing. This is unique sentence number 2 for a very long document that needs testing. This is unique sentence number 3 for a very long document that needs testing. This is unique sentence number 4 for a very long document that needs testing. This is unique sentence number 5 for a very long document that needs testing.",
+  "similarity": 0.7537229448517184,
+  "new_source": "test",
+  "existing_source": "test",
+  "new_title": "Long",
+  "existing_title": "Long",
+  "detected_at": 1794427962.4298668,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

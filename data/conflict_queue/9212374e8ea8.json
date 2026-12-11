@@ -1,0 +1,16 @@
+{
+  "conflict_id": "9212374e8ea8",
+  "new_text": "Batch 1 document 2 unique content here",
+  "existing_text": "Batch 1 document 0 unique content here",
+  "similarity": 0.8895837499884297,
+  "new_source": "batch1_2",
+  "existing_source": "batch1_0",
+  "new_title": "T2",
+  "existing_title": "T0",
+  "detected_at": 1794434518.0635831,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

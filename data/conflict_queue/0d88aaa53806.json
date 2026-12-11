@@ -1,0 +1,16 @@
+{
+  "conflict_id": "0d88aaa53806",
+  "new_text": "first part of the version number is incremented. These releases happen infrequently\u2014version 3.0 was released 8 years after 2.0. According to Guido van Rossum, a version 4.0 will probably never exist. [ 189 ] Major or \"feature\" releases are largely compatible with the previous version but introduce new features. The second part of the version number is incremented. Starting with Python 3.9, these releases are expected to occur annually.",
+  "existing_text": "g (at least some) \" backported security updates\". [ 54 ] Python 3.0 was released on 3 December 2008, and was a major revision and not completely backward-compatible with earlier versions, with some new semantics and changed syntax. Python 2.7.18, released in 2020, was the last release of Python 2. [ 55 ] Several releases in the Python 3.x series have added new syntax to the language, and made a few (considered very minor) backward-incompatible changes.",
+  "similarity": 0.7771188985540773,
+  "new_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "existing_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "new_title": "Python (programming language) - Wikipedia",
+  "existing_title": "Python (programming language) - Wikipedia",
+  "detected_at": 1794427987.3168824,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

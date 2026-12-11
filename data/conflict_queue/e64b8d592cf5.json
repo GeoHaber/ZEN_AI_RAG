@@ -1,0 +1,16 @@
+{
+  "conflict_id": "e64b8d592cf5",
+  "new_text": "This is the full content of doc 6 which is now long enough.",
+  "existing_text": "This is the full content of doc 0 which is now long enough.",
+  "similarity": 0.8404394779058789,
+  "new_source": "6",
+  "existing_source": "0",
+  "new_title": "Doc 6",
+  "existing_title": "Doc 0",
+  "detected_at": 1794427977.9682386,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

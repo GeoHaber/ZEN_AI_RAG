@@ -1,0 +1,16 @@
+{
+  "conflict_id": "49c21f03c1fe",
+  "new_text": "Document number 33 with unique content here",
+  "existing_text": "Document number 0 with unique content here",
+  "similarity": 0.8607877476951329,
+  "new_source": "test33",
+  "existing_source": "test0",
+  "new_title": "T33",
+  "existing_title": "T0",
+  "detected_at": 1794427958.4881816,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

@@ -1,0 +1,16 @@
+{
+  "conflict_id": "5969fc3a9816",
+  "new_text": "final part of the version number is incremented. [ 193 ] Many alpha, beta, and release-candidates are also released as previews and for testing before final releases. Although there is a rough schedule for releases, they are often delayed if the code is not ready yet. Python's development team monitors the state of the code by running a large unit test suite during development. [ 194 ] The major academic conference on Python is PyCon .",
+  "existing_text": "first part of the version number is incremented. These releases happen infrequently\u2014version 3.0 was released 8 years after 2.0. According to Guido van Rossum, a version 4.0 will probably never exist. [ 189 ] Major or \"feature\" releases are largely compatible with the previous version but introduce new features. The second part of the version number is incremented. Starting with Python 3.9, these releases are expected to occur annually.",
+  "similarity": 0.7732614722227309,
+  "new_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "existing_source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+  "new_title": "Python (programming language) - Wikipedia",
+  "existing_title": "Python (programming language) - Wikipedia",
+  "detected_at": 1794434596.89984,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}

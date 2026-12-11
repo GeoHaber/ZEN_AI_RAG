@@ -2,28 +2,18 @@
   "job_id": "test123",
   "files": [
     {
-      "path": "C:\\Users\\dvdze\\AppData\\Local\\Temp\\pytest-of-Geo\\pytest-185\\test_analyze_and_write_report0\\sample.py",
+      "path": "C:\\Users\\dvdze\\AppData\\Local\\Temp\\pytest-of-Geo\\pytest-46461\\test_analyze_and_write_report0\\sample.py",
       "issues": [
         {
-          "severity": "warning",
-          "message": "global usage found",
-          "line": 4
-        },
-        {
           "severity": "error",
-          "message": "uses eval()",
-          "line": 7
-        },
-        {
-          "severity": "warning",
-          "message": "subprocess usage"
+          "message": "Path not allowed"
         }
       ]
     }
   ],
   "summary": {
     "error": 1,
-    "warning": 2,
+    "warning": 0,
     "info": 0
   }
 }

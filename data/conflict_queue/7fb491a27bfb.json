@@ -1,0 +1,16 @@
+{
+  "conflict_id": "7fb491a27bfb",
+  "new_text": "Document number 22 with unique content here",
+  "existing_text": "Document number 0 with unique content here",
+  "similarity": 0.8445964816159008,
+  "new_source": "test22",
+  "existing_source": "test0",
+  "new_title": "T22",
+  "existing_title": "T0",
+  "detected_at": 1794427958.260488,
+  "status": "pending",
+  "resolution": null,
+  "user_confidence": 0.0,
+  "user_explanation": null,
+  "resolved_at": null
+}
