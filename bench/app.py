@@ -13,9 +13,9 @@ Environment variables (all optional):
     RAG_NBITS      = TurboQuant bit width          (default: 3)
     RAG_CHUNK_SIZE = chunk size in chars            (default: 512)
     RAG_PORT       = server port                    (default: 5050)
-    LLM_BASE_URL   = OpenAI-compatible API base     (default: http://localhost:11434/v1)
-    LLM_API_KEY    = API key                        (default: ollama)
-    LLM_MODEL      = model name                     (default: llama3.2)
+    LLM_BASE_URL   = OpenAI-compatible API base     (default: http://127.0.0.1:8800/v1)
+    LLM_API_KEY    = API key                        (default: auto-registered with :8800 broker)
+    LLM_MODEL      = model name                     (default: general)
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ import queue as queue_mod
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 # Force PyTorch-only mode (avoid Keras 3 / TensorFlow conflicts)
 os.environ.setdefault("USE_TF", "0")
@@ -270,10 +271,41 @@ def _trim_history(messages: list, budget_chars: int = 8000) -> list:
 
 
 # ── LLM config (any OpenAI-compatible API) ────────────────────────────────
-LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")
-LLM_API_KEY = os.environ.get("LLM_API_KEY", "ollama")
-LLM_MODEL = os.environ.get("LLM_MODEL", "llama3.2")
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://127.0.0.1:8800/v1")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "general")
 LLM_CONFIG_FILE = Path("llm_config.json")
+
+_BROKER_KEY_LOCK = threading.Lock()
+_BROKER_KEYS_BY_ORIGIN: dict[str, str] = {}
+
+
+def _resolve_broker_api_key(base_url: str, api_key: str) -> str:
+    """Register once with local zen_llm_broker (:8800) when no Bearer key is set."""
+    if api_key and api_key != "ollama":
+        return api_key
+    parsed = urlparse(base_url)
+    if parsed.hostname not in ("127.0.0.1", "localhost") or parsed.port != 8800:
+        return api_key
+    origin = f"{parsed.scheme or 'http'}://{parsed.netloc}"
+    with _BROKER_KEY_LOCK:
+        cached = _BROKER_KEYS_BY_ORIGIN.get(origin)
+        if cached:
+            return cached
+        try:
+            resp = http_requests.post(
+                f"{origin}/zen/register",
+                json={"app": "zen_ai_rag_bench"},
+                timeout=2,
+            )
+            if resp.ok:
+                key = resp.json().get("key", "")
+                if key:
+                    _BROKER_KEYS_BY_ORIGIN[origin] = key
+                    return key
+        except Exception:
+            pass
+    return api_key
 
 
 def _load_llm_config() -> dict:
@@ -299,9 +331,11 @@ def _save_llm_config(cfg: dict):
 def _get_llm_settings() -> dict:
     """Return effective LLM settings (file overrides > env vars > defaults)."""
     cfg = _load_llm_config()
+    base_url = cfg.get("base_url") or LLM_BASE_URL
+    api_key = _resolve_broker_api_key(base_url, cfg.get("api_key") or LLM_API_KEY)
     return {
-        "base_url": cfg.get("base_url") or LLM_BASE_URL,
-        "api_key": cfg.get("api_key") or LLM_API_KEY,
+        "base_url": base_url,
+        "api_key": api_key,
         "model": cfg.get("model") or LLM_MODEL,
         "system_prompt": cfg.get("system_prompt", ""),
     }

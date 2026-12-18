@@ -86,3 +86,7 @@ NUL
 
 # Runtime registry of PIDs this app spawned (process_ownership.py)
 .zenai_owned_pids.json*
+
+# Dead transpiler dumps & local YOLO weight blobs
+rust_output/
+*.pt
