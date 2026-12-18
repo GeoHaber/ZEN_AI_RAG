@@ -61,3 +61,45 @@ def test_resolve_broker_api_key_preserves_explicit_key(monkeypatch, tmp_path):
     assert mod._resolve_broker_api_key("http://127.0.0.1:8800/v1", "zk-explicit") == "zk-explicit"
     assert mod._resolve_broker_api_key("http://127.0.0.1:9999/v1", "") == ""
     assert post_mock.call_count == 0
+
+
+def test_contextual_compressor_delegates_to_zen_core_libs():
+    from Core.contextual_compressor import ContextualCompressor as CoreCC
+    from zen_core_libs.rag.contextual_compressor import ContextualCompressor as LibCC
+
+    assert CoreCC is LibCC
+
+
+def test_api_rag_diagnose_endpoint(monkeypatch, tmp_path):
+    mod = _load_bench_app(monkeypatch, tmp_path)
+    client = mod.app.test_client()
+
+    bad = client.post(
+        "/api/rag/diagnose",
+        json={
+            "query": "What is gross margin?",
+            "answer": "Margin was 30% [2].",
+            "chunks": ["Revenue 480 million, COGS 360 million."],
+            "scores": [0.9],
+        },
+    )
+    assert bad.status_code == 200
+    payload = bad.get_json()
+    assert payload["healthy"] is False
+    assert "hallucinated_citation" in payload["codes"]
+    assert "unsupported_number" in payload["codes"]
+    assert payload["invalid_citations"] == [2]
+    assert payload["ungrounded_numbers"] == ["30%"]
+
+    good = client.post(
+        "/api/rag/diagnose",
+        json={
+            "query": "What is revenue?",
+            "answer": "Revenue was 480 million [1].",
+            "chunks": ["Revenue 480 million."],
+            "scores": [0.9],
+        },
+    )
+    assert good.status_code == 200
+    assert good.get_json()["healthy"] is True
+    assert good.get_json()["codes"] == ["healthy"]

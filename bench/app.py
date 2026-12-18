@@ -919,6 +919,29 @@ def grade_site():
 
 
 # --- Chat with RAG ---
+@app.post("/api/rag/diagnose")
+def rag_diagnose():
+    """Classify a RAG turn's retrieval, citation, and numeric grounding."""
+    from zen_core_libs.eval import diagnose_rag_turn
+
+    data = request.get_json(silent=True) or {}
+    report = diagnose_rag_turn(
+        query=str(data.get("query", "")),
+        answer=str(data.get("answer", "")),
+        chunks=list(data.get("chunks") or []),
+        scores=data.get("scores"),
+        min_relevance=float(data.get("min_relevance", 0.25)),
+    )
+    return jsonify({
+        "codes": [c.value for c in report.codes],
+        "healthy": report.healthy,
+        "max_score": report.max_score,
+        "ungrounded_numbers": report.ungrounded_numbers,
+        "invalid_citations": report.invalid_citations,
+        "summary": report.summary,
+    })
+
+
 @app.get("/api/llm/config")
 def get_llm_config():
     return jsonify(_get_llm_settings())
